@@ -214,6 +214,7 @@
                             <div class="flex-1 flex items-center space-x-3">
                                 <span class="font-medium text-gray-900 dark:text-gray-100">Canción ${idx + 1}</span>
                                 <audio controls class="max-w-full h-8"></audio>
+                                <button class="skip-forward-btn px-2 py-1 bg-gray-200 dark:bg-gray-700 rounded-md text-sm text-gray-800 dark:text-gray-200 opacity-50 cursor-not-allowed hover:bg-gray-300 dark:hover:bg-gray-600" disabled>Avanza 10s</button>
                             </div>
                             <div class="flex items-center space-x-2">
                                 <a role="button" class="download-btn inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-blue-500 dark:bg-blue-600 hover:bg-blue-600 dark:hover:bg-blue-500 text-white h-8 px-3 py-1">
@@ -238,6 +239,24 @@
                     const audio = songDiv.querySelector('audio');
                     const url = URL.createObjectURL(blob);
                     audio.src = url;
+
+                    // Habilitar o desabilitar el botón cuando comienza la reproducción
+                    audio.addEventListener('play', () => {
+                        skipForwardButton.disabled = false;
+                        skipForwardButton.classList.remove('opacity-50', 'cursor-not-allowed');
+                    });
+
+                    audio.addEventListener('pause', () => {
+                        skipForwardButton.disabled = true;
+                        skipForwardButton.classList.add('opacity-50', 'cursor-not-allowed');
+                    });
+
+                    // Acción para saltar 10 segundos en el audio
+                    const skipForwardButton = songDiv.querySelector('.skip-forward-btn');
+                    skipForwardButton.addEventListener('click', () => {
+                        audio.currentTime += 10;
+                        if(audio.currentTime > audio.duration) audio.currentTime = audio.duration;
+                    });
                     
                     // Configurar el botón de descarga con el nombre original + número de pista
                     const downloadBtn = songDiv.querySelector('.download-btn');
