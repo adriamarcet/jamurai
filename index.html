@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Procesador de Ensayos Musicales</title>
+    
+    <!-- Importación de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Importación de estilos de shadcn/ui -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/inter-ui/3.19.3/inter.min.css">
+    
+    <style src="styles.css"></style>
+</head>
+<body class="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div class="container mx-auto py-8 px-4 max-w-3xl">
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
+            <div class="flex items-center justify-center space-x-2 mb-6">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-600 dark:text-blue-400">
+                    <path d="M12 18.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"></path>
+                    <path d="M14.5 13V7c0-1-.5-2.5-2.5-2.5S9.5 6 9.5 7v6"></path>
+                    <path d="M4 14h2a2 2 0 0 0 2-2v-0a2 2 0 0 0-2-2H4"></path>
+                    <path d="M4 18h2a2 2 0 0 0 2-2v-0a2 2 0 0 0-2-2H4"></path>
+                </svg>
+                <h1 class="text-2xl font-bold text-center text-gray-900 dark:text-white">Separador de Canciones</h1>
+            </div>
+            
+            <p class="text-gray-600 dark:text-gray-300 text-center mb-6">
+                Sube un archivo de audio largo (ej: ensayo) y lo dividiremos en canciones automáticamente.
+            </p>
+            
+            <div class="space-y-6">
+                <div class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-4 text-center">
+                    <input type="file" id="audioFile" accept="audio/*" class="hidden" />
+                    <label for="audioFile" class="flex flex-col items-center justify-center cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-2 text-gray-500 dark:text-gray-400">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        <span class="text-sm text-gray-500 dark:text-gray-400 mb-1">Haz clic para seleccionar un archivo</span>
+                        <span id="fileNameDisplay" class="text-xs text-gray-400">Ningún archivo seleccionado</span>
+                    </label>
+                </div>
+                
+                <button id="processBtn" class="w-full px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                    Procesar Audio
+                </button>
+                
+                <div class="bg-gray-100 dark:bg-gray-700 rounded-lg p-4 space-y-4">
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center">
+                            <label class="dark:text-white text-sm font-medium">Umbral de silencio (dB):</label>
+                            <span id="thresholdValue" class="dark:text-white text-sm font-medium">-40 dB</span>
+                        </div>
+                        <input type="range" id="silenceThreshold" min="-60" max="-20" value="-40" 
+                            class="w-full h-2 bg-gray-200 dark:bg-gray-600 rounded-lg appearance-none cursor-pointer" />
+                    </div>
+                    
+                    <div class="space-y-2">
+                        <label class="dark:text-white text-sm font-medium">Duración mínima de silencio (ms):</label>
+                        <input type="number" id="silenceDuration" value="3000" min="1000" max="10000" 
+                            class="w-full px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 dark:text-white" />
+                    </div>
+                </div>
+                
+                <div id="results" class="space-y-4">
+                    <h3 class="dark:text-white text-lg font-medium">Canciones Extraídas:</h3>
+                    <div id="songList" class="space-y-3">
+                        <!-- Las canciones extraídas aparecerán aquí -->
+                    </div>
+                    <button id="resetBtn" style="display:none;" 
+                        class="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300 transition focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2">
+                        Resetear
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Mostrar el nombre del archivo seleccionado
+        const audioFileInput = document.getElementById('audioFile');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        
+        // Variable para almacenar el nombre original del archivo
+        let originalFileName = '';
+        
+        audioFileInput.addEventListener('change', () => {
+            if (audioFileInput.files.length > 0) {
+                // Guardar el nombre original para usarlo después en las descargas
+                originalFileName = audioFileInput.files[0].name.split('.')[0];
+                fileNameDisplay.textContent = audioFileInput.files[0].name;
+            } else {
+                fileNameDisplay.textContent = 'Ningún archivo seleccionado';
+                originalFileName = '';
+            }
+        });
+    
+        const processBtn = document.getElementById('processBtn');
+        const silenceThresholdInput = document.getElementById('silenceThreshold');
+        const silenceDurationInput = document.getElementById('silenceDuration');
+        const thresholdValue = document.getElementById('thresholdValue');
+        const songList = document.getElementById('songList');
+        const resetBtn = document.getElementById('resetBtn');
+
+        silenceThresholdInput.addEventListener('input', () => {
+            thresholdValue.textContent = silenceThresholdInput.value + ' dB';
+        });
+
+        processBtn.addEventListener('click', async () => {
+            const file = audioFileInput.files[0];
+            if (!file) {
+                alert('Por favor, selecciona un archivo de audio.');
+                return;
+            }
+            songList.innerHTML = '<div class="flex items-center justify-center p-4"><svg class="animate-spin h-5 w-5 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg><span class="dark:text-white ml-2">Procesando...</span></div>';
+            resetBtn.style.display = 'none';
+
+            // Leer archivo como ArrayBuffer
+            const arrayBuffer = await file.arrayBuffer();
+
+            // Decodificar audio
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+
+            // Parámetros de silencio
+            const silenceThreshold = parseFloat(silenceThresholdInput.value); // dB
+            const silenceDuration = parseInt(silenceDurationInput.value); // ms
+
+            // Convertir umbral de dB a amplitud lineal
+            const thresholdLinear = Math.pow(10, silenceThreshold / 20);
+
+            // Analizar canales (usamos el primero)
+            const channelData = audioBuffer.getChannelData(0);
+            const sampleRate = audioBuffer.sampleRate;
+            const minSilenceSamples = Math.floor((silenceDuration / 1000) * sampleRate);
+
+            // Buscar regiones de silencio
+            let silences = [];
+            let isSilent = false;
+            let silenceStart = 0;
+            for (let i = 0; i < channelData.length; i++) {
+                if (Math.abs(channelData[i]) < thresholdLinear) {
+                    if (!isSilent) {
+                        isSilent = true;
+                        silenceStart = i;
+                    }
+                } else {
+                    if (isSilent) {
+                        if (i - silenceStart >= minSilenceSamples) {
+                            silences.push({start: silenceStart, end: i});
+                        }
+                        isSilent = false;
+                    }
+                }
+            }
+            // Si termina en silencio
+            if (isSilent && (channelData.length - silenceStart >= minSilenceSamples)) {
+                silences.push({start: silenceStart, end: channelData.length});
+            }
+
+            // Determinar cortes (inicio y fin de canciones)
+            let cuts = [0];
+            silences.forEach(silence => {
+                cuts.push(silence.end);
+            });
+            if (cuts[cuts.length - 1] < channelData.length) {
+                cuts.push(channelData.length);
+            }
+
+            // Extraer canciones
+            let tracks = [];
+            for (let i = 0; i < cuts.length - 1; i++) {
+                const start = cuts[i];
+                const end = cuts[i + 1];
+                // Ignorar fragmentos muy cortos (<5s)
+                if ((end - start) / sampleRate < 5) continue;
+                const length = end - start;
+                const newBuffer = audioCtx.createBuffer(
+                    audioBuffer.numberOfChannels,
+                    length,
+                    sampleRate
+                );
+                for (let ch = 0; ch < audioBuffer.numberOfChannels; ch++) {
+                    newBuffer.copyToChannel(
+                        audioBuffer.getChannelData(ch).slice(start, end),
+                        ch
+                    );
+                }
+                tracks.push(newBuffer);
+            }
+
+            // Mostrar y permitir descarga
+            songList.innerHTML = '';
+            if (tracks.length === 0) {
+                songList.innerHTML = '<div class="p-4 border border-yellow-300 bg-yellow-50 dark:bg-yellow-900/20 dark:border-yellow-800 rounded-md text-yellow-800 dark:text-yellow-200">No se detectaron canciones.</div>';
+                resetBtn.style.display = 'block';
+                return;
+            }
+            
+            // Mostrar las pistas con botones de descarga y eliminación
+            tracks.forEach((track, idx) => {
+                exportBufferToWav(track).then(blob => {
+                    // Crear el contenedor para la canción
+                    const songDiv = document.createElement('div');
+                    songDiv.className = 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md shadow-sm p-3';
+                    songDiv.id = `song-${idx}`;
+                    
+                    // Estructura interna del contenedor de canción
+                    songDiv.innerHTML = `
+                        <div class="flex items-center justify-between">
+                            <div class="flex-1 flex items-center space-x-3">
+                                <span class="font-medium text-gray-900 dark:text-gray-100">Canción ${idx + 1}</span>
+                                <audio controls class="max-w-full h-8"></audio>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <a role="button" class="download-btn inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-blue-500 dark:bg-blue-600 hover:bg-blue-600 dark:hover:bg-blue-500 text-white h-8 px-3 py-1">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-1">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="7 10 12 15 17 10"></polyline>
+                                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                                    </svg>
+                                    Descargar
+                                </a>
+                                <button class="delete-btn inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-red-500 dark:bg-red-600 hover:bg-red-600 dark:hover:bg-red-500 text-white h-8 w-8 p-0" labeledby="Eliminar canción ${idx + 1}">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4">
+                                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    
+                    // Configurar el reproductor de audio
+                    const audio = songDiv.querySelector('audio');
+                    const url = URL.createObjectURL(blob);
+                    audio.src = url;
+                    
+                    // Configurar el botón de descarga con el nombre original + número de pista
+                    const downloadBtn = songDiv.querySelector('.download-btn');
+                    downloadBtn.href = url;
+                    // Usar nombre original + número de pista para el archivo descargado
+                    downloadBtn.download = `${originalFileName}_pista_${idx + 1}.wav`;
+                    
+                    // Configurar el botón de eliminar
+                    const deleteBtn = songDiv.querySelector('.delete-btn');
+                    deleteBtn.title = 'Eliminar esta canción';
+                    deleteBtn.addEventListener('click', () => {
+                        songDiv.remove();
+                        
+                        // Comprobar si quedan canciones
+                        if (songList.children.length === 0) {
+                            songList.innerHTML = '<div class="p-4 border border-gray-300 bg-gray-50 dark:bg-gray-800/50 dark:border-gray-700 rounded-md text-gray-800 dark:text-gray-200">Todas las canciones han sido eliminadas.</div>';
+                        }
+                    });
+                    
+                    // Añadir al listado de canciones
+                    songList.appendChild(songDiv);
+                });
+            });
+
+            // Mostrar botón de reset
+            resetBtn.style.display = 'block';
+        });
+
+        resetBtn.addEventListener('click', () => {
+            // Limpiar todo para empezar de nuevo
+            audioFileInput.value = '';
+            fileNameDisplay.textContent = 'Ningún archivo seleccionado';
+            songList.innerHTML = '';
+            resetBtn.style.display = 'none';
+            // Reiniciar el nombre de archivo original al resetear
+            originalFileName = '';
+        });
+
+        // Función para exportar AudioBuffer a WAV (PCM 16bit)
+        async function exportBufferToWav(buffer) {
+            const numOfChan = buffer.numberOfChannels,
+                        length = buffer.length * numOfChan * 2 + 44,
+                        bufferArray = new ArrayBuffer(length),
+                        view = new DataView(bufferArray),
+                        channels = [],
+                        sampleRate = buffer.sampleRate;
+
+            let offset = 0;
+            function writeString(s) {
+                for (let i = 0; i < s.length; i++) {
+                    view.setUint8(offset + i, s.charCodeAt(i));
+                }
+                offset += s.length;
+            }
+
+            // RIFF identifier
+            writeString('RIFF');
+            view.setUint32(offset, length - 8, true); offset += 4;
+            writeString('WAVE');
+            writeString('fmt ');
+            view.setUint32(offset, 16, true); offset += 4;
+            view.setUint16(offset, 1, true); offset += 2;
+            view.setUint16(offset, numOfChan, true); offset += 2;
+            view.setUint32(offset, sampleRate, true); offset += 4;
+            view.setUint32(offset, sampleRate * numOfChan * 2, true); offset += 4;
+            view.setUint16(offset, numOfChan * 2, true); offset += 2;
+            view.setUint16(offset, 16, true); offset += 2;
+            writeString('data');
+            view.setUint32(offset, length - offset - 4, true); offset += 4;
+
+            // Write interleaved PCM samples
+            for (let i = 0; i < numOfChan; i++) {
+                channels.push(buffer.getChannelData(i));
+            }
+            let sample = 0;
+            while (sample < buffer.length) {
+                for (let ch = 0; ch < numOfChan; ch++) {
+                    let s = Math.max(-1, Math.min(1, channels[ch][sample]));
+                    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+                    offset += 2;
+                }
+                sample++;
+            }
+            return new Blob([bufferArray], {type: 'audio/wav'});
+        }
+    </script>
+</body>
+</html>
