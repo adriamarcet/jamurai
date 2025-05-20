@@ -240,8 +240,20 @@
                     const url = URL.createObjectURL(blob);
                     audio.src = url;
 
-                    // Habilitar o desabilitar el botón cuando comienza la reproducción
+                    const pauseAllExceptCurrent = (currentAudio) => {
+                        document.querySelectorAll('#songList audio').forEach(otherAudio => {
+                            if(otherAudio !== currentAudio && !otherAudio.paused) {
+                                otherAudio.pause();
+                                const otherSkipBtn = otherAudio.closest('div').querySelector('.skip-forward-btn');
+                                otherSkipBtn.disabled = true;
+                                otherSkipBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                            }
+                        });
+                    };
+                    
+                    // Play y pause
                     audio.addEventListener('play', () => {
+                        pauseAllExceptCurrent(audio);
                         skipForwardButton.disabled = false;
                         skipForwardButton.classList.remove('opacity-50', 'cursor-not-allowed');
                     });
