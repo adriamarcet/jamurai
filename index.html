@@ -3,11 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Procesador de Ensayos Musicales</title>
-    
+    <title>Separa las pistas de tu ensayo</title>
+
     <!-- Importación de Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js" defer></script>
+
     <!-- Importación de estilos de shadcn/ui -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/inter-ui/3.19.3/inter.min.css">
     
@@ -70,10 +72,14 @@
                     <div id="songList" class="space-y-3">
                         <!-- Las canciones extraídas aparecerán aquí -->
                     </div>
-                    <button id="resetBtn" style="display:none;" 
-                        class="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300 transition focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2">
-                        Resetear
-                    </button>
+                    <div class="flex gap-2">
+                        <button id="downloadAllBtn" style="display:none;" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                            Descargar Todas
+                        </button>
+                        <button id="resetBtn" style="display:none;" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300 transition focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2">
+                            Resetear
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -104,6 +110,7 @@
         const thresholdValue = document.getElementById('thresholdValue');
         const songList = document.getElementById('songList');
         const resetBtn = document.getElementById('resetBtn');
+        const downloadAllBtn = document.getElementById('downloadAllBtn');
 
         silenceThresholdInput.addEventListener('input', () => {
             thresholdValue.textContent = silenceThresholdInput.value + ' dB';
@@ -295,6 +302,8 @@
 
             // Mostrar botón de reset
             resetBtn.style.display = 'block';
+            // Mostrar botón de descargar todas
+            downloadAllBtn.style.display = 'block'
         });
 
         resetBtn.addEventListener('click', () => {
@@ -303,10 +312,41 @@
             fileNameDisplay.textContent = 'Ningún archivo seleccionado';
             songList.innerHTML = '';
             resetBtn.style.display = 'none';
+            // Ocultar botón descargar todas al resetear
+            downloadAllBtn.style.display = 'none';
             // Reiniciar el nombre de archivo original al resetear
             originalFileName = '';
         });
 
+        // Función para descargar todas
+        downloadAllBtn.addEventListener('click', async () => {
+            const downloadButtons = document.querySelectorAll('#songList .download-btn');
+            if (downloadButtons.length === 0) {
+                alert('No hay canciones para descargar.');
+                return;
+            }
+
+            const zip = new JSZip();
+            const zipFilename = `${originalFileName}_pistas.zip`;
+            
+            try {
+                // Añadir cada canción al ZIP
+                for (const btn of downloadButtons) {
+                    const response = await fetch(btn.href);
+                    const blob = await response.blob();
+                    zip.file(btn.download, blob);
+                }
+
+                // Generar y descargar ZIP
+                zip.generateAsync({type: 'blob'}).then(content => {
+                    saveAs(content, zipFilename);
+                });
+
+            } catch (error) {
+                console.error('Error al crear el archivo ZIP:', error);
+                alert('Error al descargar las canciones. Inténtalo de nuevo.');
+            }
+        });
         // Función para exportar AudioBuffer a WAV (PCM 16bit)
         async function exportBufferToWav(buffer) {
             const numOfChan = buffer.numberOfChannels,
