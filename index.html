@@ -12,19 +12,14 @@
 
     <!-- Importación de estilos de shadcn/ui -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/inter-ui/3.19.3/inter.min.css">
-    
     <style src="styles.css"></style>
 </head>
+
 <body class="min-h-screen bg-gray-50 dark:bg-gray-900">
     <div class="container mx-auto py-8 px-4 max-w-3xl">
         <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
             <div class="flex items-center justify-center space-x-2 mb-6">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-600 dark:text-blue-400">
-                    <path d="M12 18.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"></path>
-                    <path d="M14.5 13V7c0-1-.5-2.5-2.5-2.5S9.5 6 9.5 7v6"></path>
-                    <path d="M4 14h2a2 2 0 0 0 2-2v-0a2 2 0 0 0-2-2H4"></path>
-                    <path d="M4 18h2a2 2 0 0 0 2-2v-0a2 2 0 0 0-2-2H4"></path>
-                </svg>
+                <svg width="40" height="40" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" fill="none"><circle cx="60" cy="60" r="58" stroke="#3B82F6" stroke-width="4" fill="#EFF6FF"/><path d="M20 60c10-20 20 20 30 0s20 20 30 0 20 20 30 0" stroke="#1D4ED8" stroke-width="3" stroke-linecap="round"/><path stroke="#EF4444" stroke-width="2" stroke-dasharray="4 4" d="M60 20v80"/><path d="m55 55-5-5m5 15-5 5m15-15 5-5m-5 15 5 5" stroke="#EF4444" stroke-width="2" stroke-linecap="round"/></svg>
                 <h1 class="text-2xl font-bold text-center text-gray-900 dark:text-white">Separador de Canciones</h1>
             </div>
             
@@ -46,8 +41,12 @@
                     </label>
                 </div>
                 
-                <button id="processBtn" class="w-full px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed">
-                    Procesar Audio
+                <button id="processBtn" class="w-full flex items-center justify-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                    <span id="processBtnText">Procesar Audio</span>
+                    <svg id="processBtnSpinner" class="ml-2 animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" style="display: none;">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
                 </button>
                 
                 <div class="bg-gray-100 dark:bg-gray-700 rounded-lg p-4 space-y-4">
@@ -67,16 +66,26 @@
                     </div>
                 </div>
                 
-                <div id="results" class="space-y-4">
+                <div id="progress" class="bg-blue-100 dark:bg-blue-900/20 rounded-lg p-4 space-y-2 items-center justify-center text-center" style="display: none;">
+                    <div class="flex justify-center">
+                        <svg class="animate-spin h-8 w-8 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </div>
+                    <p id="processingStatusText" class="text-blue-800 dark:text-blue-200 font-medium">Procesando audio...</p>
+                </div>
+                
+                <div id="results" class="space-y-4" style="display: none;">
                     <h3 class="dark:text-white text-lg font-medium">Canciones Extraídas:</h3>
                     <div id="songList" class="space-y-3">
                         <!-- Las canciones extraídas aparecerán aquí -->
                     </div>
                     <div class="flex gap-2">
-                        <button id="downloadAllBtn" style="display:none;" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                        <button id="downloadAllBtn" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
                             Descargar Todas
                         </button>
-                        <button id="resetBtn" style="display:none;" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300 transition focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2">
+                        <button id="resetBtn" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300 transition focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2">
                             Resetear
                         </button>
                     </div>
@@ -86,13 +95,26 @@
     </div>
     
     <script>
-        // Mostrar el nombre del archivo seleccionado
+        // Elementos de la interfaz
         const audioFileInput = document.getElementById('audioFile');
         const fileNameDisplay = document.getElementById('fileNameDisplay');
+        const processBtn = document.getElementById('processBtn');
+        const processBtnText = document.getElementById('processBtnText');
+        const processBtnSpinner = document.getElementById('processBtnSpinner');
+        const silenceThresholdInput = document.getElementById('silenceThreshold');
+        const silenceDurationInput = document.getElementById('silenceDuration');
+        const thresholdValue = document.getElementById('thresholdValue');
+        const songList = document.getElementById('songList');
+        const resetBtn = document.getElementById('resetBtn');
+        const downloadAllBtn = document.getElementById('downloadAllBtn');
+        const progressDiv = document.getElementById('progress');
+        const processingStatusText = document.getElementById('processingStatusText');
+        const resultsDiv = document.getElementById('results');
         
         // Variable para almacenar el nombre original del archivo
         let originalFileName = '';
         
+        // Mostrar el nombre del archivo seleccionado
         audioFileInput.addEventListener('change', () => {
             if (audioFileInput.files.length > 0) {
                 // Guardar el nombre original para usarlo después en las descargas
@@ -104,17 +126,39 @@
             }
         });
     
-        const processBtn = document.getElementById('processBtn');
-        const silenceThresholdInput = document.getElementById('silenceThreshold');
-        const silenceDurationInput = document.getElementById('silenceDuration');
-        const thresholdValue = document.getElementById('thresholdValue');
-        const songList = document.getElementById('songList');
-        const resetBtn = document.getElementById('resetBtn');
-        const downloadAllBtn = document.getElementById('downloadAllBtn');
-
         silenceThresholdInput.addEventListener('input', () => {
             thresholdValue.textContent = silenceThresholdInput.value + ' dB';
         });
+
+        // Función para cambiar el estado de la interfaz a "procesando"
+        function setProcessingState() {
+            // Cambiar el botón
+            processBtnText.textContent = 'Procesando...';
+            processBtnSpinner.style.display = 'block';
+            processBtn.disabled = true;
+            processBtn.classList.add('opacity-70', 'cursor-not-allowed');
+            
+            // Mostrar el panel de progreso
+            progressDiv.style.display = 'block';
+            
+            // Ocultar resultados si estaban visibles
+            resultsDiv.style.display = 'none';
+        }
+        
+        // Función para cambiar el estado de la interfaz a "listo"
+        function setCompletedState() {
+            // Restaurar el botón
+            processBtnText.textContent = 'Procesar Audio';
+            processBtnSpinner.style.display = 'none';
+            processBtn.disabled = false;
+            processBtn.classList.remove('opacity-70', 'cursor-not-allowed');
+            
+            // Ocultar el panel de progreso
+            progressDiv.style.display = 'none';
+            
+            // Mostrar resultados
+            resultsDiv.style.display = 'block';
+        }
 
         processBtn.addEventListener('click', async () => {
             const file = audioFileInput.files[0];
@@ -122,94 +166,115 @@
                 alert('Por favor, selecciona un archivo de audio.');
                 return;
             }
-            songList.innerHTML = '<div class="flex items-center justify-center p-4"><svg class="animate-spin h-5 w-5 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg><span class="dark:text-white ml-2">Procesando...</span></div>';
-            resetBtn.style.display = 'none';
-
-            // Leer archivo como ArrayBuffer
-            const arrayBuffer = await file.arrayBuffer();
-
-            // Decodificar audio
-            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
-
-            // Parámetros de silencio
-            const silenceThreshold = parseFloat(silenceThresholdInput.value); // dB
-            const silenceDuration = parseInt(silenceDurationInput.value); // ms
-
-            // Convertir umbral de dB a amplitud lineal
-            const thresholdLinear = Math.pow(10, silenceThreshold / 20);
-
-            // Analizar canales (usamos el primero)
-            const channelData = audioBuffer.getChannelData(0);
-            const sampleRate = audioBuffer.sampleRate;
-            const minSilenceSamples = Math.floor((silenceDuration / 1000) * sampleRate);
-
-            // Buscar regiones de silencio
-            let silences = [];
-            let isSilent = false;
-            let silenceStart = 0;
-            for (let i = 0; i < channelData.length; i++) {
-                if (Math.abs(channelData[i]) < thresholdLinear) {
-                    if (!isSilent) {
-                        isSilent = true;
-                        silenceStart = i;
-                    }
-                } else {
-                    if (isSilent) {
-                        if (i - silenceStart >= minSilenceSamples) {
-                            silences.push({start: silenceStart, end: i});
-                        }
-                        isSilent = false;
-                    }
-                }
-            }
-            // Si termina en silencio
-            if (isSilent && (channelData.length - silenceStart >= minSilenceSamples)) {
-                silences.push({start: silenceStart, end: channelData.length});
-            }
-
-            // Determinar cortes (inicio y fin de canciones)
-            let cuts = [0];
-            silences.forEach(silence => {
-                cuts.push(silence.end);
-            });
-            if (cuts[cuts.length - 1] < channelData.length) {
-                cuts.push(channelData.length);
-            }
-
-            // Extraer canciones
-            let tracks = [];
-            for (let i = 0; i < cuts.length - 1; i++) {
-                const start = cuts[i];
-                const end = cuts[i + 1];
-                // Ignorar fragmentos muy cortos (<5s)
-                if ((end - start) / sampleRate < 5) continue;
-                const length = end - start;
-                const newBuffer = audioCtx.createBuffer(
-                    audioBuffer.numberOfChannels,
-                    length,
-                    sampleRate
-                );
-                for (let ch = 0; ch < audioBuffer.numberOfChannels; ch++) {
-                    newBuffer.copyToChannel(
-                        audioBuffer.getChannelData(ch).slice(start, end),
-                        ch
-                    );
-                }
-                tracks.push(newBuffer);
-            }
-
-            // Mostrar y permitir descarga
-            songList.innerHTML = '';
-            if (tracks.length === 0) {
-                songList.innerHTML = '<div class="p-4 border border-yellow-300 bg-yellow-50 dark:bg-yellow-900/20 dark:border-yellow-800 rounded-md text-yellow-800 dark:text-yellow-200">No se detectaron canciones.</div>';
-                resetBtn.style.display = 'block';
-                return;
-            }
             
-            // Mostrar las pistas con botones de descarga y eliminación
-            tracks.forEach((track, idx) => {
-                exportBufferToWav(track).then(blob => {
+            // Iniciar estado de procesamiento
+            setProcessingState();
+            
+            // Limpiar resultados anteriores
+            songList.innerHTML = '';
+
+            try {
+                // Actualizar mensaje de estado
+                processingStatusText.textContent = 'Decodificando audio...';
+                
+                // Leer archivo como ArrayBuffer
+                const arrayBuffer = await file.arrayBuffer();
+
+                // Decodificar audio
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+
+                // Actualizar mensaje de estado
+                processingStatusText.textContent = 'Analizando silencios...';
+                
+                // Parámetros de silencio
+                const silenceThreshold = parseFloat(silenceThresholdInput.value); // dB
+                const silenceDuration = parseInt(silenceDurationInput.value); // ms
+
+                // Convertir umbral de dB a amplitud lineal
+                const thresholdLinear = Math.pow(10, silenceThreshold / 20);
+
+                // Analizar canales (usamos el primero)
+                const channelData = audioBuffer.getChannelData(0);
+                const sampleRate = audioBuffer.sampleRate;
+                const minSilenceSamples = Math.floor((silenceDuration / 1000) * sampleRate);
+
+                // Buscar regiones de silencio
+                processingStatusText.textContent = 'Detectando regiones de silencio...';
+                let silences = [];
+                let isSilent = false;
+                let silenceStart = 0;
+                for (let i = 0; i < channelData.length; i++) {
+                    if (Math.abs(channelData[i]) < thresholdLinear) {
+                        if (!isSilent) {
+                            isSilent = true;
+                            silenceStart = i;
+                        }
+                    } else {
+                        if (isSilent) {
+                            if (i - silenceStart >= minSilenceSamples) {
+                                silences.push({start: silenceStart, end: i});
+                            }
+                            isSilent = false;
+                        }
+                    }
+                }
+                // Si termina en silencio
+                if (isSilent && (channelData.length - silenceStart >= minSilenceSamples)) {
+                    silences.push({start: silenceStart, end: channelData.length});
+                }
+
+                // Determinar cortes (inicio y fin de canciones)
+                processingStatusText.textContent = 'Determinando puntos de corte...';
+                let cuts = [0];
+                silences.forEach(silence => {
+                    cuts.push(silence.end);
+                });
+                if (cuts[cuts.length - 1] < channelData.length) {
+                    cuts.push(channelData.length);
+                }
+
+                // Extraer canciones
+                processingStatusText.textContent = 'Extrayendo canciones...';
+                let tracks = [];
+                for (let i = 0; i < cuts.length - 1; i++) {
+                    const start = cuts[i];
+                    const end = cuts[i + 1];
+                    // Ignorar fragmentos muy cortos (<5s)
+                    if ((end - start) / sampleRate < 5) continue;
+                    const length = end - start;
+                    const newBuffer = audioCtx.createBuffer(
+                        audioBuffer.numberOfChannels,
+                        length,
+                        sampleRate
+                    );
+                    for (let ch = 0; ch < audioBuffer.numberOfChannels; ch++) {
+                        newBuffer.copyToChannel(
+                            audioBuffer.getChannelData(ch).slice(start, end),
+                            ch
+                        );
+                    }
+                    tracks.push(newBuffer);
+                }
+
+                // Procesar resultados
+                processingStatusText.textContent = 'Preparando pistas para reproducción...';
+                
+                if (tracks.length === 0) {
+                    songList.innerHTML = '<div class="p-4 border border-yellow-300 bg-yellow-50 dark:bg-yellow-900/20 dark:border-yellow-800 rounded-md text-yellow-800 dark:text-yellow-200">No se detectaron canciones.</div>';
+                    setCompletedState();
+                    return;
+                }
+                
+                // Mostrar las pistas con botones de descarga y eliminación
+                let tracksProcessed = 0;
+                const totalTracks = tracks.length;
+                
+                for (let idx = 0; idx < tracks.length; idx++) {
+                    processingStatusText.textContent = `Preparando pista ${idx + 1} de ${tracks.length}...`;
+                    
+                    const blob = await exportBufferToWav(tracks[idx]);
+                    
                     // Crear el contenedor para la canción
                     const songDiv = document.createElement('div');
                     songDiv.className = 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md shadow-sm p-3';
@@ -297,13 +362,30 @@
                     
                     // Añadir al listado de canciones
                     songList.appendChild(songDiv);
-                });
-            });
-
-            // Mostrar botón de reset
-            resetBtn.style.display = 'block';
-            // Mostrar botón de descargar todas
-            downloadAllBtn.style.display = 'block'
+                    
+                    tracksProcessed++;
+                }
+                
+                // Una vez procesadas todas las pistas, completar
+                processingStatusText.textContent = `¡Listo! Se han extraído ${tracks.length} pistas.`;
+                
+                // Finalizar el proceso y mostrar resultados
+                setTimeout(() => {
+                    setCompletedState();
+                }, 500); // Pequeño retraso para que se vea el mensaje final
+                
+            } catch (error) {
+                console.error('Error al procesar el audio:', error);
+                
+                // Mostrar error al usuario
+                songList.innerHTML = `
+                    <div class="p-4 border border-red-300 bg-red-50 dark:bg-red-900/20 dark:border-red-800 rounded-md text-red-800 dark:text-red-200">
+                        Ha ocurrido un error al procesar el audio. Por favor, intenta con otro archivo.
+                    </div>`;
+                
+                // Restaurar UI a estado completado
+                setCompletedState();
+            }
         });
 
         resetBtn.addEventListener('click', () => {
@@ -311,9 +393,10 @@
             audioFileInput.value = '';
             fileNameDisplay.textContent = 'Ningún archivo seleccionado';
             songList.innerHTML = '';
-            resetBtn.style.display = 'none';
-            // Ocultar botón descargar todas al resetear
-            downloadAllBtn.style.display = 'none';
+            
+            // Ocultar la sección de resultados
+            resultsDiv.style.display = 'none';
+            
             // Reiniciar el nombre de archivo original al resetear
             originalFileName = '';
         });
@@ -325,6 +408,17 @@
                 alert('No hay canciones para descargar.');
                 return;
             }
+
+            // Mostrar mensaje de procesamiento
+            const originalBtnText = downloadAllBtn.textContent;
+            downloadAllBtn.innerHTML = `
+                <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Preparando ZIP...
+            `;
+            downloadAllBtn.disabled = true;
 
             const zip = new JSZip();
             const zipFilename = `${originalFileName}_pistas.zip`;
@@ -340,13 +434,22 @@
                 // Generar y descargar ZIP
                 zip.generateAsync({type: 'blob'}).then(content => {
                     saveAs(content, zipFilename);
+                    
+                    // Restaurar botón
+                    downloadAllBtn.innerHTML = originalBtnText;
+                    downloadAllBtn.disabled = false;
                 });
 
             } catch (error) {
                 console.error('Error al crear el archivo ZIP:', error);
                 alert('Error al descargar las canciones. Inténtalo de nuevo.');
+                
+                // Restaurar botón en caso de error
+                downloadAllBtn.innerHTML = originalBtnText;
+                downloadAllBtn.disabled = false;
             }
         });
+
         // Función para exportar AudioBuffer a WAV (PCM 16bit)
         async function exportBufferToWav(buffer) {
             const numOfChan = buffer.numberOfChannels,
