@@ -1,0 +1,371 @@
+import React, { useState, useCallback, useRef } from 'react';
+import { useAudioProcessor } from './hooks/useAudioProcessor';
+import { AudioTrack } from './components/AudioTrack';
+import JSZip from 'jszip';
+import { saveAs } from 'file-saver';
+
+export const App: React.FC = () => {
+  const [originalFileName, setOriginalFileName] = useState('');
+  const { tracks, status, processAudio, removeTrack, cleanup } = useAudioProcessor();
+  const [showConfig, setShowConfig] = useState(false);
+  const [config, setConfig] = useState({
+    silenceThreshold: -40,
+    silenceDuration: 3000
+  });
+  const dropZoneRef = useRef<HTMLDivElement>(null);
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setOriginalFileName(file.name.split('.')[0]);
+    } else {
+      setOriginalFileName('');
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    if (dropZoneRef.current) {
+      dropZoneRef.current.classList.add('border-blue-500');
+    }
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    if (dropZoneRef.current) {
+      dropZoneRef.current.classList.remove('border-blue-500');
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    if (dropZoneRef.current) {
+      dropZoneRef.current.classList.remove('border-blue-500');
+    }
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('audio/')) {
+      setOriginalFileName(file.name.split('.')[0]);
+      const fileInput = document.getElementById('audioFile') as HTMLInputElement;
+      if (fileInput) {
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(file);
+        fileInput.files = dataTransfer.files;
+      }
+    }
+  };
+
+  const handleProcess = async () => {
+    const fileInput = document.getElementById('audioFile') as HTMLInputElement;
+    const file = fileInput.files?.[0];
+    if (!file) {
+      alert('Por favor, selecciona un archivo de audio.');
+      return;
+    }
+
+    try {
+      await processAudio(file, config);
+    } catch (error) {
+      console.error('Error al procesar el audio:', error);
+    }
+  };
+
+  const handleDownloadAll = async () => {
+    if (tracks.length === 0) {
+      alert('No hay canciones para descargar.');
+      return;
+    }
+
+    const zip = new JSZip();
+    const zipFilename = `${originalFileName}_pistas.zip`;
+
+    try {
+      for (const track of tracks) {
+        if (track.blob) {
+          zip.file(`${originalFileName}_pista_${track.index + 1}.wav`, track.blob);
+        }
+      }
+
+      const content = await zip.generateAsync({ type: 'blob' });
+      saveAs(content, zipFilename);
+    } catch (error) {
+      console.error('Error al crear el archivo ZIP:', error);
+      alert('Error al descargar las canciones. Inténtalo de nuevo.');
+    }
+  };
+
+  const handleReset = useCallback(() => {
+    const fileInput = document.getElementById('audioFile') as HTMLInputElement;
+    if (fileInput) fileInput.value = '';
+    setOriginalFileName('');
+    cleanup();
+  }, [cleanup]);
+
+  return (
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-blue-900">
+      {/* Header */}
+      <header className="fixed top-0 left-0 right-0 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md z-10">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center space-x-2">
+            <svg width="32" height="32" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" fill="none" role="img" aria-label="Logo de la aplicación">
+              <circle cx="60" cy="60" r="58" stroke="#3B82F6" strokeWidth="4" fill="#EFF6FF"/>
+              <path d="M20 60c10-20 20 20 30 0s20 20 30 0 20 20 30 0" stroke="#1D4ED8" strokeWidth="3" strokeLinecap="round"/>
+              <path stroke="#EF4444" strokeWidth="2" strokeDasharray="4 4" d="M60 20v80"/>
+              <path d="m55 55-5-5m5 15-5 5m15-15 5-5m-5 15 5 5" stroke="#EF4444" strokeWidth="2" strokeLinecap="round"/>
+            </svg>
+            <h1 className="text-xl font-bold text-gray-900 dark:text-white">
+              Separador de Canciones
+            </h1>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-grow container mx-auto px-4 pt-24 pb-8">
+        <div className="max-w-4xl mx-auto">
+          <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-2xl shadow-xl p-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {/* Drop Zone */}
+              <div
+                ref={dropZoneRef}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+                className="relative min-h-[400px] border-4 border-dashed border-gray-300 dark:border-gray-700 rounded-xl transition-all duration-300 hover:border-blue-500 dark:hover:border-blue-500"
+              >
+                <input
+                  type="file"
+                  id="audioFile"
+                  accept="audio/*"
+                  className="hidden"
+                  onChange={handleFileChange}
+                  aria-label="Seleccionar archivo de audio"
+                />
+                <label
+                  htmlFor="audioFile"
+                  className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer p-8"
+                >
+                  {!originalFileName ? (
+                    <>
+                      <div className="w-20 h-20 mb-6 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center">
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          className="h-10 w-10 text-blue-600 dark:text-blue-400"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          role="img"
+                          aria-label="Icono de archivo de audio"
+                        >
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+                        </svg>
+                      </div>
+                      <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2 text-center">
+                        Arrastra tu archivo de audio aquí
+                      </h2>
+                      <p className="text-gray-600 dark:text-gray-400 text-center max-w-md">
+                        o haz clic para seleccionar un archivo de audio largo (ej: ensayo) y lo dividiremos en canciones automáticamente.
+                      </p>
+                    </>
+                  ) : (
+                    <div className="text-center">
+                      <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-green-100 dark:bg-green-900 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-green-600 dark:text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" role="img" aria-label="Icono de archivo seleccionado">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                        </svg>
+                      </div>
+                      <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
+                        {originalFileName}
+                      </h3>
+                      <p className="text-gray-600 dark:text-gray-400">
+                        Archivo seleccionado correctamente
+                      </p>
+                    </div>
+                  )}
+                </label>
+              </div>
+
+              {/* Configuration Panel */}
+              <div className="space-y-6">
+                <div>
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-6">
+                    Configuración
+                  </h3>
+                  <div className="space-y-6">
+                    <div>
+                      <div className="flex justify-between items-center mb-2">
+                        <label className="text-sm font-medium text-gray-700 dark:text-gray-300" htmlFor="silenceThreshold">
+                          Umbral de silencio
+                        </label>
+                        <span className="text-sm text-gray-600 dark:text-gray-400">
+                          {config.silenceThreshold} dB
+                        </span>
+                      </div>
+                      <input
+                        id="silenceThreshold"
+                        type="range"
+                        min="-60"
+                        max="-20"
+                        value={config.silenceThreshold}
+                        onChange={(e) =>
+                          setConfig((prev) => ({
+                            ...prev,
+                            silenceThreshold: parseInt(e.target.value)
+                          }))
+                        }
+                        className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-full appearance-none cursor-pointer"
+                        aria-label="Ajustar umbral de silencio"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2" htmlFor="silenceDuration">
+                        Duración mínima de silencio
+                      </label>
+                      <input
+                        id="silenceDuration"
+                        type="number"
+                        value={config.silenceDuration}
+                        onChange={(e) =>
+                          setConfig((prev) => ({
+                            ...prev,
+                            silenceDuration: parseInt(e.target.value)
+                          }))
+                        }
+                        min="1000"
+                        max="10000"
+                        step="100"
+                        className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 dark:text-white"
+                        aria-label="Ajustar duración mínima de silencio"
+                      />
+                      <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                        Milisegundos (1000 ms = 1 segundo)
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                {originalFileName && (
+                  <div className="mt-8">
+                    <button
+                      onClick={handleProcess}
+                      disabled={status.isProcessing}
+                      className="w-full px-8 py-4 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed font-medium text-lg"
+                      aria-label={status.isProcessing ? "Procesando audio" : "Procesar audio"}
+                    >
+                      <span className="flex items-center justify-center">
+                        {status.isProcessing ? (
+                          <>
+                            <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" role="img" aria-label="Indicador de carga">
+                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            Procesando...
+                          </>
+                        ) : (
+                          'Procesar Audio'
+                        )}
+                      </span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Processing Status */}
+          {status.isProcessing && (
+            <div className="mt-8 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-xl p-6 shadow-lg">
+              <div className="space-y-4">
+                <div className="flex items-center justify-center">
+                  <div className="relative">
+                    <div className="w-16 h-16">
+                      <svg className="animate-spin" viewBox="0 0 24 24" role="progressbar" aria-valuetext={`${Math.round((tracks.length / (tracks.length + 1)) * 100)}% completado`}>
+                        <circle className="opacity-20" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                        />
+                      </svg>
+                    </div>
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <span className="text-sm font-medium text-blue-600 dark:text-blue-400">
+                        {Math.round((tracks.length / (tracks.length + 1)) * 100)}%
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-lg font-medium text-center text-gray-900 dark:text-white" role="status" aria-live="polite">
+                    {status.currentMessage}
+                  </p>
+                  <div className="space-y-0.5">
+                    {status.messageHistory.slice(0, -1).reverse().map((msg, idx) => (
+                      <p
+                        key={msg.timestamp}
+                        className="text-sm text-center text-gray-600 dark:text-gray-400 transition-opacity"
+                        style={{
+                          opacity: Math.max(0.2, 1 - (idx * 0.2))
+                        }}
+                      >
+                        {msg.text}
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Tracks List */}
+          {tracks.length > 0 && (
+            <div className="mt-8 space-y-6">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
+                  Canciones Extraídas
+                </h3>
+                <div className="flex gap-3">
+                  <button
+                    onClick={handleDownloadAll}
+                    className="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-full hover:bg-green-700 transition focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" role="img" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Descargar Todas
+                  </button>
+                  <button
+                    onClick={handleReset}
+                    className="inline-flex items-center px-4 py-2 bg-gray-200 text-gray-800 rounded-full hover:bg-gray-300 transition focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" role="img" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    Resetear
+                  </button>
+                </div>
+              </div>
+              <div className="grid gap-4">
+                {tracks.map((track) => (
+                  <AudioTrack
+                    key={track.index}
+                    track={track}
+                    originalFileName={originalFileName}
+                    onDelete={removeTrack}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* Footer */}
+      <footer className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-md">
+        <div className="container mx-auto px-4 py-4">
+          <p className="text-center text-sm text-gray-600 dark:text-gray-400">
+            Desarrollado con ❤️ para músicos
+          </p>
+        </div>
+      </footer>
+    </div>
+  );
+}; 
