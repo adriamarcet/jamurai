@@ -178,6 +178,7 @@ export const useAudioProcessor = () => {
 
   return {
     tracks,
+    setTracks,
     status,
     processAudio,
     removeTrack,

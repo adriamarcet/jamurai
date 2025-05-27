@@ -1,12 +1,13 @@
 import React, { useState, useCallback, useRef } from 'react';
 import { useAudioProcessor } from './hooks/useAudioProcessor';
-import { AudioTrack } from './components/AudioTrack';
+import { AudioTrack as AudioTrackComponent } from './components/AudioTrack';
+import { AudioTrack } from './types';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 
 export const App: React.FC = () => {
   const [originalFileName, setOriginalFileName] = useState('');
-  const { tracks, status, processAudio, removeTrack, cleanup } = useAudioProcessor();
+  const { tracks, setTracks, status, processAudio, removeTrack, cleanup } = useAudioProcessor();
   const [config, setConfig] = useState({
     silenceThreshold: -40,
     silenceDuration: 3000
@@ -68,6 +69,16 @@ export const App: React.FC = () => {
     }
   };
 
+  const handleTrackNameChange = (index: number, newName: string) => {
+    setTracks((prevTracks: AudioTrack[]) => 
+      prevTracks.map((track: AudioTrack) => 
+        track.index === index 
+          ? { ...track, customName: newName }
+          : track
+      )
+    );
+  };
+
   const handleDownloadAll = async () => {
     if (tracks.length === 0) {
       alert('No hay canciones para descargar.');
@@ -75,12 +86,13 @@ export const App: React.FC = () => {
     }
 
     const zip = new JSZip();
-    const zipFilename = `${originalFileName}_pistas.zip`;
+    const zipFilename = `SplitterJams_${originalFileName}.zip`;
 
     try {
       for (const track of tracks) {
         if (track.blob) {
-          zip.file(`${originalFileName}_pista_${track.index + 1}.wav`, track.blob);
+          const trackFileName = track.customName || `${originalFileName}_pista${track.index + 1}`;
+          zip.file(`${trackFileName}.wav`, track.blob);
         }
       }
 
@@ -344,11 +356,12 @@ export const App: React.FC = () => {
               </div>
               <div className="grid gap-4">
                 {tracks.map((track) => (
-                  <AudioTrack
+                  <AudioTrackComponent
                     key={track.index}
                     track={track}
                     originalFileName={originalFileName}
                     onDelete={removeTrack}
+                    onNameChange={handleTrackNameChange}
                   />
                 ))}
               </div>

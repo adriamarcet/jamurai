@@ -3,6 +3,7 @@ export interface AudioTrack {
   blob: Blob;
   url: string;
   index: number;
+  customName?: string;  // Optional custom name for the track
 }
 
 export interface AudioProcessingConfig {
