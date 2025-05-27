@@ -376,7 +376,7 @@ export const App: React.FC = () => {
             <div className="mt-8 space-y-6">
               <div className="flex items-center justify-between">
                 <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
-                  Canciones Extraídas
+                  Pistas: {tracks.length}
                 </h3>
                 <div className="flex gap-3">
                   <button
