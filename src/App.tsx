@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { useAudioProcessor } from './hooks/useAudioProcessor';
 import { AudioTrack as AudioTrackComponent } from './components/AudioTrack';
 import { AudioTrack } from './types';
@@ -13,6 +13,20 @@ export const App: React.FC = () => {
     silenceDuration: 1000
   });
   const dropZoneRef = useRef<HTMLDivElement>(null);
+  const tracksHeaderRef = useRef<HTMLDivElement>(null);
+  const [isHeaderFixed, setIsHeaderFixed] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (tracksHeaderRef.current) {
+        const headerRect = tracksHeaderRef.current.getBoundingClientRect();
+        setIsHeaderFixed(headerRect.top <= 0);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -91,7 +105,7 @@ export const App: React.FC = () => {
     try {
       for (const track of tracks) {
         if (track.blob) {
-          const trackFileName = track.customName || `${originalFileName}_pista${track.index + 1}`;
+          const trackFileName = track.customName || `${originalFileName}_cut${track.index + 1}`;
           zip.file(`${trackFileName}.wav`, track.blob);
         }
       }
@@ -114,69 +128,32 @@ export const App: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-blue-900">
       {/* Header */}
-      <header className="fixed top-0 left-0 right-0 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md z-10">
+      <header>
         <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center space-x-2">
-            <svg width="32" height="32" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" fill="none" role="img" aria-label="Logo de Jamurai - Katanas minimalistas">
-              {/* Katana superior */}
-              <path 
-                d="M20 40 L85 40 M85 36 L85 44 M85 40 L95 40 M95 38 L95 42" 
-                stroke="currentColor" 
-                strokeWidth="2"
-                className="text-gray-900 dark:text-white"
-              />
-              <path 
-                d="M85 36 L85 44" 
-                stroke="currentColor" 
-                strokeWidth="4"
-                className="text-gray-900 dark:text-white"
-              />
-              
-              {/* Líneas decorativas katana superior */}
-              <path 
-                d="M88 40 L90 40 M91 40 L93 40" 
-                stroke="currentColor" 
-                strokeWidth="1"
-                className="text-gray-900 dark:text-white"
-              />
-              
-              {/* Katana inferior */}
-              <path 
-                d="M25 60 L90 60 M90 56 L90 64 M90 60 L100 60 M100 58 L100 62" 
-                stroke="currentColor" 
-                strokeWidth="2"
-                className="text-gray-900 dark:text-white"
-              />
-              <path 
-                d="M90 56 L90 64" 
-                stroke="currentColor" 
-                strokeWidth="4"
-                className="text-gray-900 dark:text-white"
-              />
-              
-              {/* Líneas decorativas katana inferior */}
-              <path 
-                d="M93 60 L95 60 M96 60 L98 60" 
-                stroke="currentColor" 
-                strokeWidth="1"
-                className="text-gray-900 dark:text-white"
-              />
-            </svg>
-            <div>
-              <h1 className="text-xl font-bold text-gray-900 dark:text-white">
-                Jamurai
-              </h1>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Cut your long tracks
-              </p>
+          <div className="flex items-center justify-center">
+            <div className="relative">
+              <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gray-400 dark:via-gray-600 to-transparent"></div>
+              <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-gray-400 dark:via-gray-600 to-transparent"></div>
+              <div className="relative px-4 py-2">
+                <h1 className="text-2xl font-bold font-['BIZ_UDPMincho'] text-gray-900 dark:text-white">
+                  <span className="relative inline-block">
+                    <span className="relative z-10">Jamurai</span>
+                    <div className="absolute -top-1 left-0 right-0 h-px bg-gray-400/30 dark:bg-gray-600/30"></div>
+                    <div className="absolute -bottom-1 left-0 right-0 h-px bg-gray-400/30 dark:bg-gray-600/30"></div>
+                  </span>
+                </h1>
+              </div>
             </div>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-grow container mx-auto px-4 pt-24 pb-8">
+      <main className="flex-grow container mx-auto px-4 pb-8">
         <div className="max-w-4xl mx-auto">
+          <h2 className="text-4xl md:text-6xl font-bold text-center mb-8 font-['BIZ_UDPMincho'] text-gray-900 dark:text-white leading-tight tracking-tight">
+            Cut your long audio tracks <del className="text-blue-600 dark:text-blue-400 decoration-[3px]">with</del> by <span className="text-blue-600 dark:text-blue-400">Silence</span>
+          </h2>
           <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-2xl shadow-xl p-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {/* Drop Zone */}
@@ -299,7 +276,7 @@ export const App: React.FC = () => {
                   </div>
                 </div>
                 {originalFileName && (
-                  <div className="mt-8">
+                  <div className="mt-8 space-y-4">
                     <button
                       onClick={handleProcess}
                       disabled={status.isProcessing}
@@ -320,6 +297,17 @@ export const App: React.FC = () => {
                         )}
                       </span>
                     </button>
+                    <a
+                      href="https://ko-fi.com/jamurai"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full flex items-center justify-center px-8 py-4 bg-[#FF5E5B] text-white rounded-xl hover:bg-[#FF4642] transition focus:outline-none focus:ring-2 focus:ring-[#FF5E5B] focus:ring-offset-2 font-medium text-lg"
+                    >
+                      <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M23.881 8.948c-.773-4.085-4.859-4.593-4.859-4.593H.723c-.604 0-.679.798-.679.798s-.082 7.324-.022 11.822c.164 2.424 2.586 2.672 2.586 2.672s8.267-.023 11.966-.049c2.438-.426 2.683-2.566 2.658-3.734 4.352.24 7.422-2.831 6.649-6.916zm-11.062 3.511c-1.246 1.453-4.011 3.976-4.011 3.976s-.121.119-.31.023c-.076-.057-.108-.09-.108-.09-.443-.441-3.368-3.049-4.034-3.954-.709-.965-1.041-2.7-.091-3.71.951-1.01 3.005-1.086 4.363.407 0 0 1.565-1.782 3.468-.963 1.904.82 1.832 3.011.723 4.311zm6.173.478c-.928.116-1.682.028-1.682.028V7.284h1.77s1.971.551 1.971 2.638c0 1.913-.985 2.667-2.059 3.015z" fill="currentColor"/>
+                      </svg>
+                      Apóyanos en Ko-fi
+                    </a>
                   </div>
                 )}
               </div>
@@ -374,30 +362,44 @@ export const App: React.FC = () => {
           {/* Tracks List */}
           {tracks.length > 0 && (
             <div className="mt-8 space-y-6">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
-                  Pistas: {tracks.length}
-                </h3>
-                <div className="flex gap-3">
-                  <button
-                    onClick={handleDownloadAll}
-                    className="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-full hover:bg-green-700 transition focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" role="img" aria-hidden="true">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                    </svg>
-                    Descargar Todas
-                  </button>
-                  <button
-                    onClick={handleReset}
-                    className="inline-flex items-center px-4 py-2 bg-gray-200 text-gray-800 rounded-full hover:bg-gray-300 transition focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" role="img" aria-hidden="true">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
-                    Resetear
-                  </button>
+              <div ref={tracksHeaderRef}>
+                <div 
+                  className={`py-4 transition-all duration-300 ${
+                    isHeaderFixed ? 'fixed top-0 left-0 right-0 z-10 shadow-lg bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm' : ''
+                  }`}
+                >
+                  <div className="container mx-auto px-4">
+                    <div className="max-w-4xl mx-auto flex items-center justify-between">
+                      <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
+                        Jamurai cuts: {tracks.length}
+                      </h3>
+                      <div className="flex gap-3">
+                        <button
+                          onClick={handleDownloadAll}
+                          className="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-full hover:bg-green-700 transition focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" role="img" aria-hidden="true">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                          </svg>
+                          Descargar Todas
+                        </button>
+                        <button
+                          onClick={handleReset}
+                          className="inline-flex items-center px-4 py-2 bg-gray-200 text-gray-800 rounded-full hover:bg-gray-300 transition focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2"
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" role="img" aria-hidden="true">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                          </svg>
+                          Resetear
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
+                {/* Add a spacer div when the header is fixed to prevent content jump */}
+                {isHeaderFixed && (
+                  <div className="h-[72px]"></div>
+                )}
               </div>
               <div className="grid gap-4">
                 {tracks.map((track) => (

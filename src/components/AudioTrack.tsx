@@ -17,7 +17,7 @@ export const AudioTrack: React.FC<AudioTrackProps> = ({
   const audioRef = useRef<HTMLAudioElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [trackName, setTrackName] = useState(track.customName || `${originalFileName}_pista${track.index + 1}`);
+  const [trackName, setTrackName] = useState(track.customName || `${originalFileName}_cut${track.index + 1}`);
 
   useEffect(() => {
     const audio = audioRef.current;
