@@ -83,13 +83,7 @@ export const AudioTrack: React.FC<AudioTrackProps> = ({
   const handleEditComplete = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       setIsEditing(false);
-      onNameChange(track.index, trackName);
     }
-  };
-
-  const handleBlur = () => {
-    setIsEditing(false);
-    onNameChange(track.index, trackName);
   };
 
   return (
@@ -109,7 +103,7 @@ export const AudioTrack: React.FC<AudioTrackProps> = ({
                   value={trackName}
                   onChange={(e) => setTrackName(e.target.value)}
                   onKeyDown={handleEditComplete}
-                  onBlur={handleBlur}
+                  onBlur={() => setIsEditing(false)}
                   className="font-medium text-gray-900 dark:text-white bg-transparent border-b border-blue-500 focus:outline-none"
                   autoFocus
                 />

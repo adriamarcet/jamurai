@@ -9,8 +9,8 @@ export const App: React.FC = () => {
   const [originalFileName, setOriginalFileName] = useState('');
   const { tracks, setTracks, status, processAudio, removeTrack, cleanup } = useAudioProcessor();
   const [config, setConfig] = useState({
-    silenceThreshold: -40,
-    silenceDuration: 3000
+    silenceThreshold: -20,
+    silenceDuration: 1000
   });
   const dropZoneRef = useRef<HTMLDivElement>(null);
 
@@ -117,15 +117,59 @@ export const App: React.FC = () => {
       <header className="fixed top-0 left-0 right-0 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md z-10">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center space-x-2">
-            <svg width="32" height="32" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" fill="none" role="img" aria-label="Logo de la aplicación">
-              <circle cx="60" cy="60" r="58" stroke="#3B82F6" strokeWidth="4" fill="#EFF6FF"/>
-              <path d="M20 60c10-20 20 20 30 0s20 20 30 0 20 20 30 0" stroke="#1D4ED8" strokeWidth="3" strokeLinecap="round"/>
-              <path stroke="#EF4444" strokeWidth="2" strokeDasharray="4 4" d="M60 20v80"/>
-              <path d="m55 55-5-5m5 15-5 5m15-15 5-5m-5 15 5 5" stroke="#EF4444" strokeWidth="2" strokeLinecap="round"/>
+            <svg width="32" height="32" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" fill="none" role="img" aria-label="Logo de Jamurai - Katanas minimalistas">
+              {/* Katana superior */}
+              <path 
+                d="M20 40 L85 40 M85 36 L85 44 M85 40 L95 40 M95 38 L95 42" 
+                stroke="currentColor" 
+                strokeWidth="2"
+                className="text-gray-900 dark:text-white"
+              />
+              <path 
+                d="M85 36 L85 44" 
+                stroke="currentColor" 
+                strokeWidth="4"
+                className="text-gray-900 dark:text-white"
+              />
+              
+              {/* Líneas decorativas katana superior */}
+              <path 
+                d="M88 40 L90 40 M91 40 L93 40" 
+                stroke="currentColor" 
+                strokeWidth="1"
+                className="text-gray-900 dark:text-white"
+              />
+              
+              {/* Katana inferior */}
+              <path 
+                d="M25 60 L90 60 M90 56 L90 64 M90 60 L100 60 M100 58 L100 62" 
+                stroke="currentColor" 
+                strokeWidth="2"
+                className="text-gray-900 dark:text-white"
+              />
+              <path 
+                d="M90 56 L90 64" 
+                stroke="currentColor" 
+                strokeWidth="4"
+                className="text-gray-900 dark:text-white"
+              />
+              
+              {/* Líneas decorativas katana inferior */}
+              <path 
+                d="M93 60 L95 60 M96 60 L98 60" 
+                stroke="currentColor" 
+                strokeWidth="1"
+                className="text-gray-900 dark:text-white"
+              />
             </svg>
-            <h1 className="text-xl font-bold text-gray-900 dark:text-white">
-              Separador de Canciones
-            </h1>
+            <div>
+              <h1 className="text-xl font-bold text-gray-900 dark:text-white">
+                Jamurai
+              </h1>
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                Cut your long tracks
+              </p>
+            </div>
           </div>
         </div>
       </header>
@@ -216,6 +260,7 @@ export const App: React.FC = () => {
                         type="range"
                         min="-60"
                         max="-20"
+                        step="10"
                         value={config.silenceThreshold}
                         onChange={(e) =>
                           setConfig((prev) => ({
