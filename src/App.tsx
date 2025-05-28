@@ -237,7 +237,7 @@ export const App: React.FC = () => {
                         type="range"
                         min="-60"
                         max="-20"
-                        step="10"
+                        step="5"
                         value={config.silenceThreshold}
                         onChange={(e) =>
                           setConfig((prev) => ({
