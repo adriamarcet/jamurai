@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { AudioTrack as AudioTrackType } from '../types';
+import { AudioVisualizer } from './AudioVisualizer';
 
 interface AudioTrackProps {
   track: AudioTrackType;
@@ -18,6 +19,11 @@ export const AudioTrack: React.FC<AudioTrackProps> = ({
   const [isPlaying, setIsPlaying] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [trackName, setTrackName] = useState(track.customName || `${originalFileName}_cut${track.index + 1}`);
+  const visualizerContainerRef = useRef<HTMLDivElement>(null);
+  const [visualizerWidth, setVisualizerWidth] = useState(0);
+  const [currentPlaybackTime, setCurrentPlaybackTime] = useState(0);
+  const [audioDuration, setAudioDuration] = useState(0);
+
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -40,16 +46,55 @@ export const AudioTrack: React.FC<AudioTrackProps> = ({
       setIsPlaying(false);
     };
 
+    const handleTimeUpdate = () => setCurrentPlaybackTime(audio.currentTime);
+    const handleLoadedMetadata = () => {
+      setAudioDuration(audio.duration);
+      setCurrentPlaybackTime(0); // Reset time for new track
+    };
+
     audio.addEventListener('play', handlePlay);
     audio.addEventListener('pause', handlePause);
     audio.addEventListener('ended', handleEnded);
+    audio.addEventListener('timeupdate', handleTimeUpdate);
+    audio.addEventListener('loadedmetadata', handleLoadedMetadata);
+
+    // Initial check for duration if metadata already loaded
+    if (audio.readyState >= 1) { // HAVE_METADATA or more
+        handleLoadedMetadata();
+    }
 
     return () => {
       audio.removeEventListener('play', handlePlay);
       audio.removeEventListener('pause', handlePause);
       audio.removeEventListener('ended', handleEnded);
+      audio.removeEventListener('timeupdate', handleTimeUpdate);
+      audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
     };
   }, []);
+
+  useEffect(() => {
+    const currentRef = visualizerContainerRef.current;
+    if (currentRef) {
+      const resizeObserver = new ResizeObserver(entries => {
+        if (entries[0] && entries[0].contentRect.width > 0) {
+          setVisualizerWidth(entries[0].contentRect.width);
+        }
+      });
+      resizeObserver.observe(currentRef);
+      // Set initial width if available and positive
+      if (currentRef.clientWidth > 0) {
+        setVisualizerWidth(currentRef.clientWidth);
+      }
+      return () => resizeObserver.unobserve(currentRef);
+    }
+  }, [track.url]); // Re-run if track.url changes
+
+  const handleSeek = (seekTime: number) => {
+    if (audioRef.current) {
+      audioRef.current.currentTime = seekTime;
+      setCurrentPlaybackTime(seekTime); // Immediately update state for responsiveness
+    }
+  };
 
   const handleSkipForward = () => {
     if (audioRef.current) {
@@ -146,14 +191,29 @@ export const AudioTrack: React.FC<AudioTrackProps> = ({
             </button>
           </div>
         </div>
-        <div className="w-full">
-          <audio
-            ref={audioRef}
-            controls
-            className="w-full h-8 audio-player"
-            src={track.url}
-          />
+
+        {/* New Visualizer Wrapper for dynamic width */}
+        <div ref={visualizerContainerRef} className="w-full">
+          {track.url && visualizerWidth > 0 && (
+            <AudioVisualizer
+              audioSrc={track.url}
+              width={visualizerWidth}
+              height={100} // Keep height fixed for now, or make it dynamic later
+              waveColor="rgb(0, 255, 127)"
+              backgroundColor="rgb(25, 75, 125)"
+              currentTime={currentPlaybackTime}
+              duration={audioDuration}
+              onSeek={handleSeek}
+            />
+          )}
         </div>
+
+        <audio
+          ref={audioRef}
+          controls
+          className="w-full h-8 audio-player"
+          src={track.url}
+        />
       </div>
     </div>
   );
