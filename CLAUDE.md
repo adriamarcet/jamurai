@@ -175,6 +175,6 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 
 1. Paleta: Leader `#F4F5F2`, Graphite `#1F2126`, Oxide `#6B3F2A` / `#D8B79C` (onda), Splice blue `#2B4FC4` / `#7D98F2` (primario), Grease pencil `#F0B429` (cortes y handles), Cue red `#D43D2A` / `#F0604D` (cabezal y borrar).
 2. Sin sombras, radios de 4–6 px, cifras tabulares en toda la app.
-3. Foco visible con el color primario. Contraste WCAG AA comprobado con axe en claro y oscuro: texto secundario `#55585F` / `#AEB1B8`, placeholders `#5F6268` / `#9A9DA4`, texto de borrar Cue red (`#F26B59` en oscuro). Con `prefers-reduced-motion` se anulan animaciones y transiciones.
+3. Foco visible con el color primario. Contraste WCAG AA comprobado con axe en claro y oscuro: texto secundario `#55585F` / `#AEB1B8`, placeholders `#5F6268` / `#9A9DA4`, texto de borrar Cue red (`#F26B59` en oscuro). Tooltips invertidos (Graphite con texto blanco en claro, Leader con texto Graphite en oscuro) que se abren también con el foco del teclado. Con `prefers-reduced-motion` se anulan animaciones y transiciones.
 4. Responsive hasta 360 px: por debajo de 720 px cada pista se apila (número y nombre, onda a todo el ancho, tiempo, acciones).
 5. Handles con `role="slider"`, nombre accesible ("Inicio de Ruta 66") y valor en texto; onda general con descripción; botones de escuchar con el nombre de la pista; sliders de ajustes con nombre y valor con unidad.
