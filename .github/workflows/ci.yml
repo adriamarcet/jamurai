@@ -40,6 +40,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
+      # The runner has no sound card: without an output device Firefox never
+      # starts the AudioContext clock, so playback tests would hang at 0:00.
+      - name: Virtual audio output
+        if: matrix.browser == 'firefox'
+        run: |
+          sudo apt-get install -y --no-install-recommends pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=ci
+          pactl set-default-sink ci
       - run: npx playwright test --project=${{ matrix.browser }}
       - uses: actions/upload-artifact@v5
         if: failure()
