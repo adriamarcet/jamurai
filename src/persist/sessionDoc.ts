@@ -74,13 +74,22 @@ export function parseJamurai(text: string): SessionDoc {
   if (!num(raw.version)) throw new SessionDocParseError('invalid');
   if ((raw.version as number) > SESSION_VERSION) throw new SessionDocParseError('newer-version');
   const a = raw.audio;
-  if (!isObj(a) || typeof a.name !== 'string' || !num(a.size) || typeof a.fingerprint !== 'string' || !num(a.durationSec))
+  if (
+    !isObj(a) ||
+    typeof a.name !== 'string' ||
+    !num(a.size) ||
+    typeof a.fingerprint !== 'string' ||
+    !num(a.durationSec)
+  )
     throw new SessionDocParseError('invalid');
   if (!Array.isArray(raw.tracks)) throw new SessionDocParseError('invalid');
   const durationSec = a.durationSec as number;
   const s = isObj(raw.settings) ? raw.settings : {};
   const settings = Object.fromEntries(
-    (Object.keys(SETTING_LIMITS) as (keyof CutSettings)[]).map((k) => [k, sanitizeSetting(k, s[k] as number, DEFAULT_SETTINGS[k])]),
+    (Object.keys(SETTING_LIMITS) as (keyof CutSettings)[]).map((k) => [
+      k,
+      sanitizeSetting(k, s[k] as number, DEFAULT_SETTINGS[k]),
+    ]),
   ) as unknown as CutSettings;
   const ids = new Set<string>();
   const tracks = raw.tracks.map((t) => {
@@ -96,7 +105,8 @@ export function parseJamurai(text: string): SessionDoc {
     audio: { name: a.name, size: a.size as number, fingerprint: a.fingerprint, durationSec },
     settings,
     tracks,
-    exportDate: typeof raw.exportDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.exportDate) ? raw.exportDate : null,
+    exportDate:
+      typeof raw.exportDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.exportDate) ? raw.exportDate : null,
     savedAt: num(raw.savedAt) ? (raw.savedAt as number) : Date.now(),
   };
 }

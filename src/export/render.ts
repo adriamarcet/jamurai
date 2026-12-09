@@ -1,4 +1,13 @@
-import { AudioSample, AudioSampleSource, Mp3OutputFormat, Output, Quality, StreamTarget, canEncodeAudio, type StreamTargetChunk } from 'mediabunny';
+import {
+  AudioSample,
+  AudioSampleSource,
+  Mp3OutputFormat,
+  Output,
+  Quality,
+  StreamTarget,
+  canEncodeAudio,
+  type StreamTargetChunk,
+} from 'mediabunny';
 import type { RangeReader } from '../audio/rangeReader';
 import { encodeFrames, wavHeader } from '../audio/wavWriter';
 import { fadeGain } from '../state/tracks';
@@ -49,7 +58,12 @@ export async function measureGain(reader: RangeReader, item: PlanItem, ctl: Cont
 }
 
 /** The track's audio with gain and fades applied, in chunks. */
-export async function* rendered(reader: RangeReader, item: PlanItem, gain: number, ctl: Control): AsyncGenerator<Float32Array[]> {
+export async function* rendered(
+  reader: RangeReader,
+  item: PlanItem,
+  gain: number,
+  ctl: Control,
+): AsyncGenerator<Float32Array[]> {
   const sr = reader.sampleRate;
   const t0 = Math.round(item.start * sr) / sr;
   let pos = 0;
@@ -71,7 +85,12 @@ export async function* rendered(reader: RangeReader, item: PlanItem, gain: numbe
 }
 
 /** A WAV file at the source's own quality; its size is known up front. */
-export function wavFile(reader: RangeReader, item: PlanItem, gain: number, ctl: Control): { size: number; stream: ReadableStream<Uint8Array> } {
+export function wavFile(
+  reader: RangeReader,
+  item: PlanItem,
+  gain: number,
+  ctl: Control,
+): { size: number; stream: ReadableStream<Uint8Array> } {
   const fmt = reader.writeFormat;
   const frames = frameCount(reader, item);
   const header = wavHeader(reader.channels, frames, fmt);
@@ -109,7 +128,12 @@ function mp3Shape(sampleRate: number, channels: number) {
 }
 
 /** Downmix to 1–2 channels and decimate by an integer factor (box filter). */
-export function shapeForMp3(chunk: Float32Array[], factor: number, outChannels: number, carry: Float32Array[]): { data: Float32Array[]; carry: Float32Array[] } {
+export function shapeForMp3(
+  chunk: Float32Array[],
+  factor: number,
+  outChannels: number,
+  carry: Float32Array[],
+): { data: Float32Array[]; carry: Float32Array[] } {
   const inCh = chunk.length;
   const mixed = Array.from({ length: outChannels }, (_, o) => {
     const own = chunk.filter((_, c) => (outChannels === 1 ? true : c % 2 === o));
@@ -145,7 +169,13 @@ async function ensureMp3Encoder() {
 }
 
 /** An MP3 file (CBR, no Xing header so it can be written straight through). */
-export function mp3File(reader: RangeReader, item: PlanItem, gain: number, bitrate: Bitrate, ctl: Control): ReadableStream<Uint8Array> {
+export function mp3File(
+  reader: RangeReader,
+  item: PlanItem,
+  gain: number,
+  bitrate: Bitrate,
+  ctl: Control,
+): ReadableStream<Uint8Array> {
   const { factor, rate, outChannels } = mp3Shape(reader.sampleRate, reader.channels);
   let expected = 0;
   const pipe = new TransformStream<StreamTargetChunk, Uint8Array>({
@@ -158,7 +188,10 @@ export function mp3File(reader: RangeReader, item: PlanItem, gain: number, bitra
   void (async () => {
     try {
       await ensureMp3Encoder();
-      const output = new Output({ format: new Mp3OutputFormat({ xingHeader: false }), target: new StreamTarget(pipe.writable) });
+      const output = new Output({
+        format: new Mp3OutputFormat({ xingHeader: false }),
+        target: new StreamTarget(pipe.writable),
+      });
       const source = new AudioSampleSource({ codec: 'mp3', quality: new Quality({ bitrate: bitrate * 1000 }) });
       output.addAudioTrack(source);
       await output.start();
@@ -171,7 +204,13 @@ export function mp3File(reader: RangeReader, item: PlanItem, gain: number, bitra
         if (!n) continue;
         const data = new Float32Array(n * outChannels);
         shaped.data.forEach((c, i) => data.set(c, i * n));
-        const sample = new AudioSample({ data, format: 'f32-planar', numberOfChannels: outChannels, sampleRate: rate, timestamp: written / rate });
+        const sample = new AudioSample({
+          data,
+          format: 'f32-planar',
+          numberOfChannels: outChannels,
+          sampleRate: rate,
+          timestamp: written / rate,
+        });
         await source.add(sample);
         sample.close();
         written += n;
@@ -187,7 +226,11 @@ export function mp3File(reader: RangeReader, item: PlanItem, gain: number, bitra
 }
 
 /** Rough size for the preview, in bytes. */
-export function estimateSize(seconds: number, opts: RenderOptions, wav: { sampleRate: number; channels: number; bitDepth: number }): number {
+export function estimateSize(
+  seconds: number,
+  opts: RenderOptions,
+  wav: { sampleRate: number; channels: number; bitDepth: number },
+): number {
   if (opts.format === 'mp3') return (seconds * opts.bitrate * 1000) / 8;
   return 44 + seconds * wav.sampleRate * wav.channels * (wav.bitDepth / 8);
 }

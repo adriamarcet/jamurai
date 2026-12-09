@@ -19,13 +19,24 @@ async function prepare(page: Page) {
   await page.locator('.source-drop input[type=file]').setInputFiles({
     name: 'ensayo.wav',
     mimeType: 'audio/wav',
-    buffer: wavBuffer([[20, 0.8], [3, 0], [25, 0.8], [2, 0], [4, 0.8], [2, 0], [15, 0.8]]),
+    buffer: wavBuffer([
+      [20, 0.8],
+      [3, 0],
+      [25, 0.8],
+      [2, 0],
+      [4, 0.8],
+      [2, 0],
+      [15, 0.8],
+    ]),
   });
   await page.getByRole('button', { name: 'Analizar ensayo' }).click();
   const rows = page.locator('article.track-row');
   await expect(rows).toHaveCount(3);
   // Trim 2 s off the start of the first track.
-  await rows.nth(0).getByRole('slider', { name: /Inicio de/ }).focus();
+  await rows
+    .nth(0)
+    .getByRole('slider', { name: /Inicio de/ })
+    .focus();
   await page.keyboard.press('Shift+ArrowRight');
   await page.keyboard.press('Shift+ArrowRight');
   // Rename, tag and mark the second as favorite.
@@ -85,7 +96,9 @@ test('saves only favorites as MP3 inside a folder per song', async ({ page }) =>
 
   const { zip } = await saveZip(page);
   const files = [...zip.entries()].filter(([n]) => !n.endsWith('/'));
-  expect(files.map(([n]) => n)).toEqual([expect.stringMatching(/^Ruta 66\/\d{4}-\d{2}-\d{2} - 02 - Ruta 66 FAVORITA\.mp3$/)]);
+  expect(files.map(([n]) => n)).toEqual([
+    expect.stringMatching(/^Ruta 66\/\d{4}-\d{2}-\d{2} - 02 - Ruta 66 FAVORITA\.mp3$/),
+  ]);
   const mp3 = files[0]![1];
   // About 32 s at 192 kbps, starting with an MPEG audio frame.
   expect(mp3.length).toBeGreaterThan(600_000);
@@ -118,9 +131,13 @@ test('saves loose files in a folder where the browser allows it', async ({ page,
   const files = await page.evaluate(async () => {
     const root = await navigator.storage.getDirectory();
     const out: string[] = [];
-    for await (const [dirName, dir] of (root as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) {
+    for await (const [dirName, dir] of (
+      root as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }
+    ).entries()) {
       if (dir.kind !== 'directory') continue;
-      for await (const [n, f] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemFileHandle]> }).entries()) {
+      for await (const [n, f] of (
+        dir as unknown as { entries(): AsyncIterable<[string, FileSystemFileHandle]> }
+      ).entries()) {
         out.push(`${dirName}/${n}:${(await f.getFile()).size}`);
       }
     }

@@ -44,7 +44,8 @@ export async function pickDestination(target: SaveTarget, zipName: string): Prom
     if (isAbort(e)) return null;
     throw e;
   }
-  if ('storage' in navigator && 'getDirectory' in navigator.storage) return { kind: 'opfs', name: `${OPFS_PREFIX}${Date.now()}.zip` };
+  if ('storage' in navigator && 'getDirectory' in navigator.storage)
+    return { kind: 'opfs', name: `${OPFS_PREFIX}${Date.now()}.zip` };
   return { kind: 'memory' };
 }
 
@@ -121,7 +122,14 @@ export function startExport(
     end();
     cb.onError(e.message);
   };
-  worker.postMessage({ type: 'start', file, items, options, destination, lastModified: Date.now() } satisfies ExportRequest);
+  worker.postMessage({
+    type: 'start',
+    file,
+    items,
+    options,
+    destination,
+    lastModified: Date.now(),
+  } satisfies ExportRequest);
   return {
     cancel: () => {
       if (!finished) worker.postMessage({ type: 'cancel' } satisfies ExportRequest);

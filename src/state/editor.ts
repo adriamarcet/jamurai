@@ -57,10 +57,24 @@ export const useEditor = create<EditorState>()((set, get) => ({
 
   init: (detected, durationSec) => {
     const tracks = ops.fromDetected(detected);
-    set({ tracks, auto: tracks, history: EMPTY, durationSec, stale: false, activeId: ops.visible(tracks)[0]?.id ?? null });
+    set({
+      tracks,
+      auto: tracks,
+      history: EMPTY,
+      durationSec,
+      stale: false,
+      activeId: ops.visible(tracks)[0]?.id ?? null,
+    });
   },
   load: (tracks, detected, durationSec) => {
-    set({ tracks, auto: ops.fromDetected(detected), history: EMPTY, durationSec, stale: false, activeId: ops.visible(tracks)[0]?.id ?? null });
+    set({
+      tracks,
+      auto: ops.fromDetected(detected),
+      history: EMPTY,
+      durationSec,
+      stale: false,
+      activeId: ops.visible(tracks)[0]?.id ?? null,
+    });
   },
   clear: () => set({ tracks: [], auto: [], history: EMPTY, durationSec: 0, activeId: null, stale: false }),
   markStale: () => set({ stale: true }),
@@ -104,7 +118,5 @@ export const hasEdits = (s: Pick<EditorState, 'history'>) => s.history.past.leng
 
 /** Kept tracks that pass the current filter, in rehearsal order. */
 export function filtered(tracks: Track[], f: Filter): Track[] {
-  return ops
-    .visible(tracks)
-    .filter((t) => (!f.tag || t.tag === f.tag) && (!f.favoritesOnly || t.favorite));
+  return ops.visible(tracks).filter((t) => (!f.tag || t.tag === f.tag) && (!f.favoritesOnly || t.favorite));
 }

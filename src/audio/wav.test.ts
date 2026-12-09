@@ -63,8 +63,6 @@ describe('WAV reading', () => {
   it('rejects compressed WAV variants', async () => {
     const bytes = wavHeader(1, 0, { sampleRate: 8000, bitDepth: 16 });
     new DataView(bytes.buffer).setUint16(20, 0x0055, true); // MP3 inside WAV
-    await expect(parseWavHeader(memoryReader(bytes), bytes.length)).rejects.toEqual(
-      new WavError('unsupported-format'),
-    );
+    await expect(parseWavHeader(memoryReader(bytes), bytes.length)).rejects.toEqual(new WavError('unsupported-format'));
   });
 });

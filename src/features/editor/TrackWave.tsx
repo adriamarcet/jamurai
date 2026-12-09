@@ -66,10 +66,7 @@ export function TrackWave({ track, label }: { track: Track; label: string }) {
   const [t0, t1] = useWindow(track, duration, drag !== null);
   const boxRef = useRef<HTMLDivElement>(null);
 
-  const view = useMemo(
-    () => (drag ? { ...track, [drag.edge]: drag.value } : track),
-    [drag, track],
-  );
+  const view = useMemo(() => (drag ? { ...track, [drag.edge]: drag.value } : track), [drag, track]);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -164,7 +161,9 @@ export function TrackWave({ track, label }: { track: Track; label: string }) {
             onClick={(e) => e.stopPropagation()}
           />
         ))}
-        {loupeEdge && <Loupe at={view[loupeEdge]} track={view} left={`clamp(120px, ${pct(view[loupeEdge])}, calc(100% - 120px))`} />}
+        {loupeEdge && (
+          <Loupe at={view[loupeEdge]} track={view} left={`clamp(120px, ${pct(view[loupeEdge])}, calc(100% - 120px))`} />
+        )}
       </div>
     </div>
   );

@@ -7,9 +7,25 @@ test.use({ locale: 'es-ES' });
 const audio = {
   name: 'ensayo.12.dic.wav',
   mimeType: 'audio/wav',
-  buffer: wavBuffer([[20, 0.8], [3, 0], [25, 0.8], [2, 0], [4, 0.8], [2, 0], [15, 0.8]]),
+  buffer: wavBuffer([
+    [20, 0.8],
+    [3, 0],
+    [25, 0.8],
+    [2, 0],
+    [4, 0.8],
+    [2, 0],
+    [15, 0.8],
+  ]),
 };
-const other = { ...audio, name: 'otro.wav', buffer: wavBuffer([[30, 0.8], [3, 0], [30, 0.8]]) };
+const other = {
+  ...audio,
+  name: 'otro.wav',
+  buffer: wavBuffer([
+    [30, 0.8],
+    [3, 0],
+    [30, 0.8],
+  ]),
+};
 
 const drop = (page: Page, file: typeof audio) => page.locator('.source-drop input[type=file]').setInputFiles(file);
 const rows = (page: Page) => page.locator('article.track-row');
@@ -74,11 +90,14 @@ test('moves the work to another browser with a .jamurai project', async ({ page,
 
   const fresh = await (await browser.newContext({ locale: 'es-ES' })).newPage();
   await fresh.goto('/');
-  await fresh.getByRole('region', { name: 'Ensayos recientes' }).locator('input[type=file]').setInputFiles({
-    name: 'ensayo.12.dic.jamurai',
-    mimeType: 'application/json',
-    buffer: Buffer.from(text),
-  });
+  await fresh
+    .getByRole('region', { name: 'Ensayos recientes' })
+    .locator('input[type=file]')
+    .setInputFiles({
+      name: 'ensayo.12.dic.jamurai',
+      mimeType: 'application/json',
+      buffer: Buffer.from(text),
+    });
   await expect(fresh.getByText('Elige el audio de «ensayo.12.dic» para continuar')).toBeVisible();
   await drop(fresh, audio);
   await expect(rows(fresh)).toHaveCount(2);

@@ -61,7 +61,9 @@ export function AnalysisPanel() {
         <Button type="primary" size="large" onClick={analyze}>
           {analysis.status === 'done' ? t('analysis.again') : t('analysis.start')}
         </Button>
-        {analysis.status === 'cancelled' && <Typography.Text type="secondary">{t('analysis.cancelled')}</Typography.Text>}
+        {analysis.status === 'cancelled' && (
+          <Typography.Text type="secondary">{t('analysis.cancelled')}</Typography.Text>
+        )}
       </div>
       {analysis.status === 'error' && (
         <Alert

@@ -4,7 +4,14 @@ import { encodeWav } from './wavWriter';
 
 describe('analyzeFile (WAV)', () => {
   it('reads a WAV in blocks and reports progress up to 100 %', async () => {
-    const audio = synth([[30, 0.8], [3, 0], [30, 0.8]], 44100);
+    const audio = synth(
+      [
+        [30, 0.8],
+        [3, 0],
+        [30, 0.8],
+      ],
+      44100,
+    );
     const file = new Blob([encodeWav(audio, { sampleRate: 44100, bitDepth: 24 })]);
     const progress: number[] = [];
     const { info, envelope } = await analyzeFile(file, (r) => progress.push(r));

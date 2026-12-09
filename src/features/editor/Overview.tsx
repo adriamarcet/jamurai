@@ -79,7 +79,9 @@ export function Overview() {
       kept.find((k) => at >= k.start && at <= k.end) ??
       kept.reduce<(typeof kept)[number] | undefined>(
         (best, k) =>
-          !best || Math.min(Math.abs(k.start - at), Math.abs(k.end - at)) < Math.min(Math.abs(best.start - at), Math.abs(best.end - at))
+          !best ||
+          Math.min(Math.abs(k.start - at), Math.abs(k.end - at)) <
+            Math.min(Math.abs(best.start - at), Math.abs(best.end - at))
             ? k
             : best,
         undefined,

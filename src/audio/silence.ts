@@ -74,8 +74,12 @@ export function buildTracks(silences: Range[], durationSec: number, minTrackSec:
 
   const add = (start: number, end: number, before: Range | null, after: Range | null) => {
     if (end - start <= 0) return;
-    const padBefore = before ? Math.min(TRACK_MARGIN_SEC, (before.end - before.start) / (before.start === 0 ? 1 : 2)) : 0;
-    const padAfter = after ? Math.min(TRACK_MARGIN_SEC, (after.end - after.start) / (after.end >= durationSec ? 1 : 2)) : 0;
+    const padBefore = before
+      ? Math.min(TRACK_MARGIN_SEC, (before.end - before.start) / (before.start === 0 ? 1 : 2))
+      : 0;
+    const padAfter = after
+      ? Math.min(TRACK_MARGIN_SEC, (after.end - after.start) / (after.end >= durationSec ? 1 : 2))
+      : 0;
     const s = Math.max(0, start - padBefore);
     const e = Math.min(durationSec, end + padAfter);
     tracks.push({ start: s, end: e, short: end - start < minTrackSec });

@@ -9,7 +9,15 @@ async function openRehearsal(page: Page) {
     name: 'ensayo.wav',
     mimeType: 'audio/wav',
     // 3 songs and a 4 s fragment (hidden as short).
-    buffer: wavBuffer([[20, 0.8], [3, 0], [25, 0.8], [2, 0], [4, 0.8], [2, 0], [15, 0.8]]),
+    buffer: wavBuffer([
+      [20, 0.8],
+      [3, 0],
+      [25, 0.8],
+      [2, 0],
+      [4, 0.8],
+      [2, 0],
+      [15, 0.8],
+    ]),
   });
   await page.getByRole('button', { name: 'Analizar ensayo' }).click();
   await expect(page.getByRole('heading', { name: '3 pistas' })).toBeVisible();
@@ -98,7 +106,10 @@ test('moves a handle with the mouse and the keyboard, beyond the original cut', 
 
 test('plays one track at a time and moves with the keyboard', async ({ page }) => {
   await openRehearsal(page);
-  await rows(page).nth(0).getByRole('button', { name: /^Escuchar/ }).click();
+  await rows(page)
+    .nth(0)
+    .getByRole('button', { name: /^Escuchar/ })
+    .click();
   await expect(rows(page).nth(0).getByText('sonando')).toBeVisible();
   await expect(rows(page).nth(0).locator('.track-clock')).not.toHaveText(/^0:00 \//, { timeout: 15_000 });
 

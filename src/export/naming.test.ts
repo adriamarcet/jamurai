@@ -59,8 +59,14 @@ describe('file names', () => {
 
   it('puts each tag in its own folder', () => {
     const paths = buildPlan(tracks(), opts({ folderPerTag: true, template: 'number-title' })).map((i) => i.path);
-    expect(paths).toEqual(['Canción 1/01 - Canción 1.mp3', 'Sin canción/02 - Ruta 66 FAVORITA.mp3', 'Sin canción/03 - Pista 03.mp3']);
-    expect(planTree(buildPlan(tracks(), opts({ folderPerTag: true })), 'Jamurai_2026-12-09.zip')[0]!.children).toHaveLength(2);
+    expect(paths).toEqual([
+      'Canción 1/01 - Canción 1.mp3',
+      'Sin canción/02 - Ruta 66 FAVORITA.mp3',
+      'Sin canción/03 - Pista 03.mp3',
+    ]);
+    expect(
+      planTree(buildPlan(tracks(), opts({ folderPerTag: true })), 'Jamurai_2026-12-09.zip')[0]!.children,
+    ).toHaveLength(2);
   });
 
   it('removes characters that break file systems', () => {

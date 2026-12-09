@@ -101,7 +101,11 @@ async function collect(stream: ReadableStream<Uint8Array>, signal: AbortSignal):
   return new Blob(parts, { type: 'application/zip' });
 }
 
-async function* entries(items: PlanItem[], entry: (it: PlanItem) => Promise<{ stream: ReadableStream<Uint8Array>; size?: number }>, lastModified: number) {
+async function* entries(
+  items: PlanItem[],
+  entry: (it: PlanItem) => Promise<{ stream: ReadableStream<Uint8Array>; size?: number }>,
+  lastModified: number,
+) {
   const folders = new Set<string>();
   for (const it of items) {
     const slash = it.path.lastIndexOf('/');
@@ -113,7 +117,12 @@ async function* entries(items: PlanItem[], entry: (it: PlanItem) => Promise<{ st
       }
     }
     const { stream, size } = await entry(it);
-    yield { name: it.path, input: stream, lastModified: new Date(lastModified), ...(size !== undefined ? { size } : {}) };
+    yield {
+      name: it.path,
+      input: stream,
+      lastModified: new Date(lastModified),
+      ...(size !== undefined ? { size } : {}),
+    };
   }
 }
 

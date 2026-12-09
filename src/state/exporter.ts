@@ -58,7 +58,8 @@ export const useExport = create<ExportState>()(
         const { format, bitrate, normalize } = get();
         set({ run: { status: 'running', ratio: 0, remainingSec: null, path: items[0]?.path ?? '', target } });
         current = startExport(file, items, { format, bitrate, normalize: normalize[format] }, destination, name, {
-          onProgress: (ratio, remainingSec, path) => set({ run: { status: 'running', ratio, remainingSec, path, target } }),
+          onProgress: (ratio, remainingSec, path) =>
+            set({ run: { status: 'running', ratio, remainingSec, path, target } }),
           onDone: () => {
             current = null;
             set({ run: { status: 'done', count: items.length, target, name } });

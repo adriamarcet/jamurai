@@ -79,7 +79,10 @@ describe('stored sessions', () => {
   it('saves, lists most recent first, keeps the analysis apart and deletes', async () => {
     await saveSession(doc('one', 10));
     await saveSession(doc('two', 20));
-    await saveAnalysis('two', { info: { durationSec: 210 } as never, envelope: { rmsDb: new Float32Array([1, 2]) } as never });
+    await saveAnalysis('two', {
+      info: { durationSec: 210 } as never,
+      envelope: { rmsDb: new Float32Array([1, 2]) } as never,
+    });
     const list = await listSessions();
     expect(list.map((s) => s.id).slice(0, 2)).toEqual(['two', 'one']);
     expect(list[0]).toMatchObject({ name: 'ensayo.12.dic.wav', trackCount: 2 });

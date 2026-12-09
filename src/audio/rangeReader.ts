@@ -53,7 +53,7 @@ export class Framer {
     if (this.to > this.pos) yield* this.silence(this.to - this.pos);
   }
   private *silence(n: number): Generator<Float32Array[]> {
-    for (let left = n; left > 0; ) {
+    for (let left = n; left > 0;) {
       const k = Math.min(left, 65536);
       yield Array.from({ length: this.channels }, () => new Float32Array(k));
       left -= k;

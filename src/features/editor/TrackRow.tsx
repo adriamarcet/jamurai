@@ -11,7 +11,8 @@ import { TrackWave } from './TrackWave';
 
 export function useTrackLabel() {
   const { t } = useTranslation();
-  return (track: Track, n: number) => track.name || track.tag || t('editor.untitled', { n: String(n).padStart(2, '0') });
+  return (track: Track, n: number) =>
+    track.name || track.tag || t('editor.untitled', { n: String(n).padStart(2, '0') });
 }
 
 /** Text input that saves on Enter and when leaving the field (bug: blur did not save). */
@@ -71,7 +72,12 @@ function TagField({ track }: { track: Track }) {
       placeholder={t('editor.tagPlaceholder')}
       aria-label={t('editor.tag')}
       allowClear
-      showSearch={{ filterOption: (input, o) => String(o?.value ?? '').toLowerCase().includes(input.toLowerCase()) }}
+      showSearch={{
+        filterOption: (input, o) =>
+          String(o?.value ?? '')
+            .toLowerCase()
+            .includes(input.toLowerCase()),
+      }}
       onChange={setValue}
       onSelect={(v: string) => {
         setValue(v);
@@ -137,7 +143,9 @@ export function TrackRow({ track, n }: { track: Track; n: number }) {
         />
         <div>
           <Typography.Text strong className="track-clock">
-            {position !== null ? `${formatClock(position - track.start)} / ${formatClock(length)}` : formatClock(length)}
+            {position !== null
+              ? `${formatClock(position - track.start)} / ${formatClock(length)}`
+              : formatClock(length)}
           </Typography.Text>
           <Typography.Text type="secondary" className="track-clock-label">
             {position !== null ? (playing ? t('editor.playing') : t('editor.paused')) : t('editor.whenSaved')}

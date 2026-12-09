@@ -18,7 +18,8 @@ self.onmessage = (e: MessageEvent<DecodeRequest>) => {
   if (msg.type === 'open') {
     reader = openRangeReader(msg.file);
     reader.then(
-      (r) => self.postMessage({ type: 'opened', sampleRate: r.sampleRate, channels: r.channels } satisfies DecodeResponse),
+      (r) =>
+        self.postMessage({ type: 'opened', sampleRate: r.sampleRate, channels: r.channels } satisfies DecodeResponse),
       (err) => self.postMessage({ type: 'error', message: String(err) } satisfies DecodeResponse),
     );
     return;
@@ -28,7 +29,13 @@ self.onmessage = (e: MessageEvent<DecodeRequest>) => {
       const r = await reader!;
       const range = await r.read(msg.start, msg.end);
       self.postMessage(
-        { type: 'range', id: msg.id, start: range.start, sampleRate: range.sampleRate, planar: range.planar } satisfies DecodeResponse,
+        {
+          type: 'range',
+          id: msg.id,
+          start: range.start,
+          sampleRate: range.sampleRate,
+          planar: range.planar,
+        } satisfies DecodeResponse,
         range.planar.map((p) => p.buffer),
       );
     } catch (err) {

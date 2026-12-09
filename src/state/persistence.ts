@@ -1,7 +1,21 @@
 import { create } from 'zustand';
-import { deleteSession, getAnalysis, getSession, listSessions, saveAnalysis, saveSession, type SessionSummary } from '../persist/db';
+import {
+  deleteSession,
+  getAnalysis,
+  getSession,
+  listSessions,
+  saveAnalysis,
+  saveSession,
+  type SessionSummary,
+} from '../persist/db';
 import { fingerprint } from '../persist/fingerprint';
-import { parseJamurai, SESSION_VERSION, SessionDocParseError, type SessionDoc, type SessionDocError } from '../persist/sessionDoc';
+import {
+  parseJamurai,
+  SESSION_VERSION,
+  SessionDocParseError,
+  type SessionDoc,
+  type SessionDocError,
+} from '../persist/sessionDoc';
 import { hasEdits, useEditor } from './editor';
 import { useExport } from './exporter';
 import { useSession } from './session';
@@ -196,4 +210,3 @@ export function startAutosave(): () => void {
     document.removeEventListener('visibilitychange', onHide);
   };
 }
-

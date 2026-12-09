@@ -50,7 +50,9 @@ export function useShortcuts(enabled: boolean) {
           usePlayback.setState({ trackId: next.id, position: next.start });
         }
         // Move focus too, so Space then acts on the new track.
-        document.querySelector<HTMLButtonElement>(`#track-${next.id} .track-time button`)?.focus({ preventScroll: true });
+        document
+          .querySelector<HTMLButtonElement>(`#track-${next.id} .track-time button`)
+          ?.focus({ preventScroll: true });
         document.getElementById(`track-${next.id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       }
     };

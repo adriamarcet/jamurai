@@ -4,12 +4,7 @@ import type { Envelope, SourceInfo } from './types';
 import { decodeFrames, parseWavHeader, WavError } from './wav';
 
 export type AnalysisErrorCode =
-  | 'not-audio'
-  | 'unsupported-codec'
-  | 'unsupported-format'
-  | 'no-data'
-  | 'read-failed'
-  | 'unknown';
+  'not-audio' | 'unsupported-codec' | 'unsupported-format' | 'no-data' | 'read-failed' | 'unknown';
 
 export class AnalysisError extends Error {
   constructor(public readonly code: AnalysisErrorCode) {
