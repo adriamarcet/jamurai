@@ -39,9 +39,16 @@ export function zipName(date: string): string {
   return `Jamurai_${date}.zip`;
 }
 
-/** Title of a track in file names: its own name, else its tag, else "Pista NN". */
+/**
+ * Title of a track in file names: the tag (song) first, then the name typed
+ * for that take ("Ruta 66 - toma lenta"); either alone if only one is set
+ * or both are the same; "Pista NN" if neither.
+ */
 export function titleOf(track: Track, n: number, words: NamingOptions['words']): string {
-  return track.name || track.tag || `${words.track} ${String(n).padStart(2, '0')}`;
+  const tag = track.tag?.trim() ?? '';
+  const name = track.name.trim();
+  if (tag && name && name.toLowerCase() !== tag.toLowerCase()) return `${tag} - ${name}`;
+  return tag || name || `${words.track} ${String(n).padStart(2, '0')}`;
 }
 
 export function fileBase(track: Track, n: number, o: NamingOptions): string {

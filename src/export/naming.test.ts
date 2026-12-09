@@ -34,11 +34,13 @@ describe('file names', () => {
     ]);
   });
 
-  it('uses the name the user typed before the tag', () => {
+  it('puts the tag first and then the name typed for the take', () => {
     const t = tracks();
     t[2]!.tag = 'Ruta 66';
-    t[2]!.name = 'Ruta 66 (versión lenta)';
-    expect(buildPlan(t, opts())[1]!.path).toBe('2026-12-09 - 02 - Ruta 66 (versión lenta) FAVORITA.mp3');
+    t[2]!.name = 'versión lenta';
+    expect(buildPlan(t, opts())[1]!.path).toBe('2026-12-09 - 02 - Ruta 66 - versión lenta FAVORITA.mp3');
+    t[2]!.name = 'ruta 66';
+    expect(buildPlan(t, opts())[1]!.path).toBe('2026-12-09 - 02 - Ruta 66 FAVORITA.mp3');
   });
 
   it('keeps rehearsal numbers when saving only favorites', () => {
