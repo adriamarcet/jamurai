@@ -97,3 +97,25 @@ export function cue(trackId: string, at: number) {
     usePlayback.setState({ trackId, position: at });
   }
 }
+
+/** Seconds heard before the end cut when the end handle moves while playing. */
+export const END_PREROLL_SEC = 2;
+let auditionTimer: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * After a handle moves while its track is playing, play again from the new
+ * cut so the user hears it: from the start cut, or a little before the end
+ * cut. Keyboard nudges come in bursts, so restarts are debounced.
+ */
+export function auditionEdge(trackId: string, edge: 'start' | 'end', delayMs = 0) {
+  clearTimeout(auditionTimer);
+  const go = () => {
+    const s = usePlayback.getState();
+    if (!s.playing || s.trackId !== trackId) return;
+    const t = useEditor.getState().tracks.find((x) => x.id === trackId);
+    if (!t) return;
+    s.play(trackId, edge === 'start' ? t.start : Math.max(t.start, t.end - END_PREROLL_SEC));
+  };
+  if (delayMs > 0) auditionTimer = setTimeout(go, delayMs);
+  else go();
+}
