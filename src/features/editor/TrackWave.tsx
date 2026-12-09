@@ -1,0 +1,171 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useJamuraiColors } from '../../app/useJamuraiColors';
+import { formatClock, formatPrecise } from '../../lib/time';
+import { useEditor } from '../../state/editor';
+import { cue, usePlayback } from '../../state/playback';
+import { MIN_TRACK_SEC, type Track } from '../../state/tracks';
+import { useCanvas } from './useCanvas';
+import { useEnvelope } from './useEnvelope';
+import { drawWave, timeToX } from './wave';
+
+type Edge = 'start' | 'end';
+const LOUPE_SEC = 2;
+
+function useWindow(track: Track, duration: number, frozen: boolean): [number, number] {
+  const a = Math.min(track.start, track.origStart);
+  const b = Math.max(track.end, track.origEnd);
+  const pad = Math.max(5, (b - a) * 0.06);
+  const w0 = Math.max(0, a - pad);
+  const w1 = Math.min(duration, b + pad);
+  // While a handle is dragged the view stays still, so the handle follows the pointer.
+  const [win, setWin] = useState<[number, number]>([w0, w1]);
+  if (!frozen && (win[0] !== w0 || win[1] !== w1)) setWin([w0, w1]);
+  return frozen ? win : [w0, w1];
+}
+
+/** Zoomed view around a handle while it is being moved. */
+function Loupe({ at, track, left }: { at: number; track: Track; left: string }) {
+  const { t } = useTranslation();
+  const data = useEnvelope();
+  const c = useJamuraiColors();
+  const { ref, width, height, dpr } = useCanvas();
+  const t0 = at - LOUPE_SEC;
+  const t1 = at + LOUPE_SEC;
+
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas || !data || !width) return;
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d')!;
+    ctx.clearRect(0, 0, width, height);
+    drawWave(ctx, data.env, data.scale, t0, t1, width, height, c, track);
+    ctx.fillStyle = c.cut;
+    ctx.fillRect(Math.round(width / 2) - dpr, 0, 3 * dpr, height);
+  }, [ref, data, width, height, dpr, t0, t1, c, track]);
+
+  return (
+    <div className="loupe" style={{ left }} aria-hidden="true">
+      <canvas ref={ref} className="loupe-canvas" />
+      <span className="loupe-time">{t('editor.loupe', { time: formatPrecise(at) })}</span>
+    </div>
+  );
+}
+
+export function TrackWave({ track, label }: { track: Track; label: string }) {
+  const { t } = useTranslation();
+  const data = useEnvelope();
+  const c = useJamuraiColors();
+  const { ref, width, height, dpr } = useCanvas();
+  const duration = useEditor((s) => s.durationSec);
+  const trim = useEditor((s) => s.trim);
+  const playhead = usePlayback((s) => (s.trackId === track.id ? s.position : null));
+  const [drag, setDrag] = useState<{ edge: Edge; value: number } | null>(null);
+  const [focused, setFocused] = useState<Edge | null>(null);
+  const [t0, t1] = useWindow(track, duration, drag !== null);
+  const boxRef = useRef<HTMLDivElement>(null);
+
+  const view = useMemo(
+    () => (drag ? { ...track, [drag.edge]: drag.value } : track),
+    [drag, track],
+  );
+
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas || !data || !width) return;
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d')!;
+    ctx.clearRect(0, 0, width, height);
+    drawWave(ctx, data.env, data.scale, t0, t1, width, height, c, view);
+    // Original cut, when the handles have moved away from it.
+    ctx.fillStyle = c.cut + '80';
+    for (const o of [track.origStart, track.origEnd]) {
+      if (Math.abs(o - view.start) > 0.05 && Math.abs(o - view.end) > 0.05) {
+        for (let y = 0; y < height; y += 6 * dpr) ctx.fillRect(Math.round(timeToX(o, t0, t1, width)), y, dpr, 3 * dpr);
+      }
+    }
+    if (playhead !== null) {
+      ctx.fillStyle = c.cue;
+      ctx.fillRect(Math.round(timeToX(playhead, t0, t1, width)), 0, 2 * dpr, height);
+    }
+  }, [ref, data, width, height, dpr, t0, t1, c, view, track.origStart, track.origEnd, playhead]);
+
+  const timeAt = (clientX: number) => {
+    const rect = boxRef.current!.getBoundingClientRect();
+    return t0 + ((clientX - rect.left) / rect.width) * (t1 - t0);
+  };
+
+  const clampEdge = (edge: Edge, v: number) =>
+    edge === 'start'
+      ? Math.max(0, Math.min(v, track.end - MIN_TRACK_SEC))
+      : Math.min(duration, Math.max(v, track.start + MIN_TRACK_SEC));
+
+  const onHandleDown = (edge: Edge) => (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.focus();
+    let value = track[edge];
+    setDrag({ edge, value });
+    const move = (ev: PointerEvent) => {
+      value = clampEdge(edge, timeAt(ev.clientX));
+      setDrag({ edge, value });
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      if (Math.abs(value - track[edge]) > 1e-3) trim(track.id, { [edge]: value });
+      setDrag(null);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  };
+  const onHandleKey = (edge: Edge) => (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = e.shiftKey ? 1 : 0.1;
+    const delta = { ArrowLeft: -step, ArrowDown: -step, ArrowRight: step, ArrowUp: step }[e.key];
+    if (delta === undefined) return;
+    e.preventDefault();
+    e.stopPropagation();
+    trim(track.id, { [edge]: clampEdge(edge, track[edge] + delta) });
+  };
+
+  const onWaveClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const at = timeAt(e.clientX);
+    cue(track.id, Math.max(track.start, Math.min(at, track.end)));
+  };
+
+  const loupeEdge = drag?.edge ?? focused;
+  const pct = (v: number) => `${((v - t0) / (t1 - t0)) * 100}%`;
+
+  return (
+    <div className="track-wave">
+      <div className="track-wave-box" ref={boxRef} onClick={onWaveClick}>
+        <canvas ref={ref} className="track-wave-canvas" aria-hidden="true" />
+        {(['start', 'end'] as const).map((edge) => (
+          <div
+            key={edge}
+            className={`handle handle-${edge}`}
+            style={{ left: pct(view[edge]) }}
+            role="slider"
+            tabIndex={0}
+            aria-label={t(edge === 'start' ? 'editor.handleStart' : 'editor.handleEnd', { track: label })}
+            aria-valuemin={0}
+            aria-valuemax={Math.round(duration)}
+            aria-valuenow={Math.round(view[edge] * 10) / 10}
+            aria-valuetext={formatClock(view[edge])}
+            onPointerDown={onHandleDown(edge)}
+            onKeyDown={onHandleKey(edge)}
+            onFocus={() => setFocused(edge)}
+            onBlur={() => setFocused(null)}
+            onClick={(e) => e.stopPropagation()}
+          />
+        ))}
+        {loupeEdge && <Loupe at={view[loupeEdge]} track={view} left={`clamp(120px, ${pct(view[loupeEdge])}, calc(100% - 120px))`} />}
+      </div>
+    </div>
+  );
+}

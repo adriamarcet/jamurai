@@ -1,77 +1,33 @@
-import { Alert, Button, Collapse, Progress, Table, Typography } from 'antd';
-import { useMemo } from 'react';
+import { Alert, Button, Progress, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { detectTracks } from '../../audio/silence';
-import type { DetectedTrack } from '../../audio/types';
 import { formatClock } from '../../lib/time';
+import { useEditor } from '../../state/editor';
 import { useSession } from '../../state/session';
-
-function TrackTable({ tracks, numbered }: { tracks: DetectedTrack[]; numbered: boolean }) {
-  const { t } = useTranslation();
-  return (
-    <Table<DetectedTrack & { n: number }>
-      size="small"
-      pagination={false}
-      rowKey="start"
-      dataSource={tracks.map((tr, i) => ({ ...tr, n: i + 1 }))}
-      columns={[
-        ...(numbered
-          ? [{ title: t('tracks.number'), dataIndex: 'n', render: (n: number) => String(n).padStart(2, '0') }]
-          : []),
-        { title: t('tracks.start'), dataIndex: 'start', render: (s: number) => formatClock(s) },
-        { title: t('tracks.end'), dataIndex: 'end', render: (s: number) => formatClock(s) },
-        {
-          title: t('tracks.duration'),
-          key: 'duration',
-          render: (_: unknown, r: DetectedTrack) => formatClock(r.end - r.start),
-        },
-      ]}
-    />
-  );
-}
+import { visible } from '../../state/tracks';
+import { Editor } from '../editor/Editor';
 
 function Result() {
   const { t } = useTranslation();
   const analysis = useSession((s) => s.analysis);
-  const settings = useSession((s) => s.settings);
-  const envelope = analysis.status === 'done' ? analysis.result.envelope : null;
-  const tracks = useMemo(() => (envelope ? detectTracks(envelope, settings) : []), [envelope, settings]);
-  if (analysis.status !== 'done') return null;
-
-  const kept = tracks.filter((tr) => !tr.short);
-  const short = tracks.filter((tr) => tr.short);
+  const count = useEditor((s) => visible(s.tracks).length);
+  const ready = useEditor((s) => s.durationSec > 0);
+  if (analysis.status !== 'done' || !ready) return null;
 
   return (
-    <section className="analysis-result" aria-labelledby="result-title">
+    <>
       <Alert
         role="status"
-        type={kept.length ? 'success' : 'warning'}
+        type={count ? 'success' : 'warning'}
         showIcon
-        title={
-          <span id="result-title">
-            {kept.length ? t('analysis.done', { count: kept.length }) : t('analysis.noTracks')}
-          </span>
-        }
+        title={count ? t('analysis.done', { count }) : t('analysis.noTracks')}
         description={
-          kept.length
+          count
             ? t('analysis.doneHelp', { duration: formatClock(analysis.result.info.durationSec) })
             : t('analysis.noTracksHelp')
         }
       />
-      {kept.length > 0 && <TrackTable tracks={kept} numbered />}
-      {short.length > 0 && (
-        <Collapse
-          ghost
-          items={[
-            {
-              key: 'short',
-              label: t('analysis.hiddenShort', { count: short.length, seconds: settings.minTrackSec }),
-              children: <TrackTable tracks={short} numbered={false} />,
-            },
-          ]}
-        />
-      )}
-    </section>
+      <Editor />
+    </>
   );
 }
 

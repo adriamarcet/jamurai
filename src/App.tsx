@@ -4,12 +4,14 @@ import { AppHeader } from './app/AppHeader';
 import { ISSUES_URL, KOFI_URL } from './app/links';
 import { AnalysisPanel } from './features/analysis/AnalysisPanel';
 import { CutSettingsPanel } from './features/analysis/CutSettingsPanel';
+import { useEditorSync } from './features/editor/useEditorSync';
 import { SourcePicker } from './features/source/SourcePicker';
 import { useSession } from './state/session';
 
 export function App() {
   const { t } = useTranslation();
   const hasFile = useSession((s) => s.file !== null);
+  useEditorSync();
   return (
     <Layout className="app">
       <AppHeader />

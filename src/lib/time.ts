@@ -6,3 +6,9 @@ export function formatClock(sec: number): string {
   const r = String(s % 60).padStart(2, '0');
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${r}` : `${m}:${r}`;
 }
+
+/** `3:05.4`: with tenths, for fine positions such as cut points. */
+export function formatPrecise(sec: number): string {
+  const s = Math.max(0, sec);
+  return `${formatClock(s)}.${Math.floor((s * 10) % 10)}`;
+}

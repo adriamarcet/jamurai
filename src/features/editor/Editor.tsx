@@ -1,0 +1,125 @@
+import { RedoOutlined, UndoOutlined } from '@ant-design/icons';
+import { Alert, Button, Checkbox, Empty, Popconfirm, Select, Tooltip, Typography } from 'antd';
+import { Fragment, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { filtered, hasEdits, useEditor } from '../../state/editor';
+import { numbering, visible } from '../../state/tracks';
+import { Overview } from './Overview';
+import { RemovedTracks } from './RemovedTracks';
+import { TrackRow } from './TrackRow';
+import { recutWithCurrentSettings } from './useEditorSync';
+import { useShortcuts } from './useShortcuts';
+
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+
+export function Editor() {
+  const { t } = useTranslation();
+  const tracks = useEditor((s) => s.tracks);
+  const filter = useEditor((s) => s.filter);
+  const stale = useEditor((s) => s.stale);
+  const canUndo = useEditor((s) => s.history.past.length > 0);
+  const canRedo = useEditor((s) => s.history.future.length > 0);
+  const edited = useEditor(hasEdits);
+  const { undo, redo, resetAll, setFilter, joinWithNext } = useEditor.getState();
+  useShortcuts(true);
+
+  const kept = visible(tracks);
+  const list = filtered(tracks, filter);
+  const nums = numbering(tracks);
+  const isFiltering = filter.tag !== null || filter.favoritesOnly;
+  const tags = useMemo(
+    () => [...new Set(kept.map((k) => k.tag).filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b)),
+    [kept],
+  );
+  const mod = isMac ? '⌘' : 'Ctrl+';
+
+  return (
+    <section className="editor" aria-labelledby="editor-title">
+      <div className="section-head">
+        <Typography.Title level={3} id="editor-title">
+          {t('editor.title', { count: kept.length })}
+        </Typography.Title>
+        <div className="editor-history">
+          <Tooltip title={`${t('editor.undo')} (${mod}Z)`}>
+            <Button icon={<UndoOutlined />} disabled={!canUndo} onClick={undo} aria-label={t('editor.undo')} />
+          </Tooltip>
+          <Tooltip title={`${t('editor.redo')} (${mod}⇧Z)`}>
+            <Button icon={<RedoOutlined />} disabled={!canRedo} onClick={redo} aria-label={t('editor.redo')} />
+          </Tooltip>
+          <Popconfirm
+            title={t('editor.resetConfirm')}
+            okText={t('editor.reset')}
+            cancelText={t('common.cancel')}
+            onConfirm={resetAll}
+            disabled={!edited}
+          >
+            <Button disabled={!edited}>{t('editor.reset')}</Button>
+          </Popconfirm>
+        </div>
+      </div>
+
+      {stale && (
+        <Alert
+          type="warning"
+          showIcon
+          title={t('editor.staleTitle')}
+          description={t('editor.staleHelp')}
+          action={
+            <Popconfirm
+              title={t('editor.recutConfirm')}
+              okText={t('editor.recut')}
+              cancelText={t('common.cancel')}
+              onConfirm={recutWithCurrentSettings}
+            >
+              <Button size="small">{t('editor.recut')}</Button>
+            </Popconfirm>
+          }
+        />
+      )}
+
+      <Overview />
+
+      <div className="editor-filters">
+        <Select
+          allowClear
+          className="filter-tag"
+          placeholder={t('editor.filterTag')}
+          aria-label={t('editor.filterTag')}
+          value={filter.tag}
+          options={tags.map((x) => ({ value: x, label: x }))}
+          onChange={(v) => setFilter({ tag: v ?? null })}
+          disabled={tags.length === 0}
+        />
+        <Checkbox checked={filter.favoritesOnly} onChange={(e) => setFilter({ favoritesOnly: e.target.checked })}>
+          {t('editor.onlyFavorites')}
+        </Checkbox>
+        <Typography.Text type="secondary" className="editor-keys">
+          {t('editor.keys')}
+        </Typography.Text>
+      </div>
+
+      {list.length === 0 && isFiltering ? (
+        <Empty description={t('editor.noMatch')}>
+          <Button onClick={() => setFilter({ tag: null, favoritesOnly: false })}>{t('editor.clearFilter')}</Button>
+        </Empty>
+      ) : (
+        <div className="track-list">
+          {list.map((track, i) => (
+            <Fragment key={track.id}>
+              <TrackRow track={track} n={nums.get(track.id)!} />
+              {!isFiltering && i < list.length - 1 && (
+                <div className="join">
+                  <Button size="small" type="dashed" onClick={() => joinWithNext(track.id)}>
+                    {t('editor.join')}
+                  </Button>
+                </div>
+              )}
+            </Fragment>
+          ))}
+        </div>
+      )}
+
+      <RemovedTracks />
+    </section>
+  );
+}

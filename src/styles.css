@@ -75,7 +75,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--jamurai-color-primary);
+  outline: 2px solid var(--ant-color-primary);
   outline-offset: 2px;
 }
 
@@ -196,5 +196,250 @@ body {
 .analysis-result {
   display: grid;
   gap: 16px;
+  max-width: 760px;
+}
+
+/* ---------- Editor ---------- */
+
+.editor {
+  display: grid;
+  gap: 16px;
+}
+
+.editor-history {
+  display: flex;
+  gap: 8px;
+}
+
+.overview {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 10px 10px 4px;
+  background: var(--ant-color-bg-container);
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: 6px;
+}
+
+.overview-canvas {
+  display: block;
+  width: 100%;
+  height: 84px;
+  cursor: pointer;
+}
+
+.editor-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+.filter-tag {
+  min-width: 200px;
+}
+
+.editor-keys {
+  margin-inline-start: auto;
+  font-size: 13px;
+}
+
+.track-list {
+  display: grid;
+}
+
+.track-row {
+  display: grid;
+  grid-template-columns: 52px minmax(160px, 220px) minmax(0, 1fr) 180px;
+  grid-template-areas:
+    'num meta wave time'
+    'num meta actions actions';
+  gap: 8px 16px;
+  align-items: center;
+  padding: 14px 16px;
+  background: var(--ant-color-bg-container);
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: 6px;
+}
+
+.track-row.is-active {
+  box-shadow: inset 3px 0 0 var(--ant-color-primary);
+}
+
+.track-num {
+  grid-area: num;
+  align-self: start;
+  font-stretch: 75%;
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1;
+  opacity: 0.6;
+}
+
+.is-active .track-num {
+  color: var(--ant-color-primary);
+  opacity: 1;
+}
+
+.track-meta {
+  grid-area: meta;
+  align-self: start;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.track-title {
+  display: flex;
+  align-items: center;
+}
+
+.track-name.ant-input {
+  padding-inline: 0;
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.track-star.is-on {
+  color: var(--ant-color-warning) !important;
+}
+
+.track-tag {
+  width: 100%;
+}
+
+.track-wave {
+  grid-area: wave;
+  min-width: 0;
+}
+
+.track-wave-box {
+  position: relative;
+  height: 64px;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.track-wave-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.handle {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 10px;
+  margin-left: -5px;
+  background: var(--ant-color-warning);
+  border: 1px solid var(--ant-color-text);
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.handle-start {
+  clip-path: polygon(0 10px, 100% 0, 100% 100%, 0 100%);
+}
+
+.handle-end {
+  clip-path: polygon(0 0, 100% 10px, 100% 100%, 0 100%);
+}
+
+.handle:focus-visible {
+  outline: 2px solid var(--ant-color-primary);
+  outline-offset: 2px;
+  clip-path: none;
+}
+
+/* Floating magnifier above the handle being moved; never shifts the layout. */
+.loupe {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  width: min(240px, 100%);
+  transform: translateX(-50%);
+  z-index: 4;
+  pointer-events: none;
+  background: var(--ant-color-bg-elevated);
+  border: 1px solid var(--ant-color-border);
+  border-radius: 4px;
+}
+
+.loupe-canvas {
+  display: block;
+  width: 100%;
+  height: 56px;
+}
+
+.loupe-time {
+  position: absolute;
+  top: 2px;
+  left: 6px;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.track-time {
+  grid-area: time;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.track-clock {
+  display: block;
+  font-size: 16px;
+}
+
+.track-clock-label {
+  display: block;
+  font-size: 13px;
+}
+
+.track-actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.join {
+  display: flex;
+  justify-content: center;
+  padding-block: 6px;
+}
+
+.removed-range {
+  margin-inline: 10px;
+}
+
+@media (max-width: 720px) {
+  .track-row {
+    grid-template-columns: 40px minmax(0, 1fr);
+    grid-template-areas:
+      'num meta'
+      'wave wave'
+      'time time'
+      'actions actions';
+  }
+
+  .track-num {
+    font-size: 24px;
+  }
+
+  .track-time {
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  .editor-keys {
+    display: none;
+  }
+}
+
+.cut-settings-collapse {
   max-width: 760px;
 }

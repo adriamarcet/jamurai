@@ -54,17 +54,9 @@
     "cancelled": "Análisis cancelado.",
     "done_one": "Análisis terminado: 1 pista",
     "done_other": "Análisis terminado: {{count}} pistas",
-    "doneHelp": "Ensayo de {{duration}}. Si cambias los ajustes de corte, las pistas se recalculan al momento.",
+    "doneHelp": "Ensayo de {{duration}}. Escucha las pistas, ajusta los cortes y ponles nombre.",
     "noTracks": "No hay ninguna pista por encima del umbral",
-    "noTracksHelp": "Baja el umbral de silencio (por ejemplo a −40 dB) y vuelve a mirar.",
-    "hiddenShort_one": "1 fragmento de menos de {{seconds}} s oculto",
-    "hiddenShort_other": "{{count}} fragmentos de menos de {{seconds}} s ocultos"
-  },
-  "tracks": {
-    "number": "Nº",
-    "start": "Inicio",
-    "end": "Final",
-    "duration": "Duración"
+    "noTracksHelp": "Baja el umbral de silencio (por ejemplo a −40 dB) y vuelve a mirar."
   },
   "errors": {
     "not-audio": {
@@ -91,5 +83,52 @@
       "title": "El análisis se ha detenido por un error",
       "help": "Vuelve a analizar. Si se repite, avísanos desde «Informa de un problema»."
     }
+  },
+  "editor": {
+    "title_one": "1 pista",
+    "title_other": "{{count}} pistas",
+    "overviewLabel": "Onda del ensayo completo, {{duration}}, con {{count}} pistas. Haz clic para ir a una pista.",
+    "untitled": "Pista {{n}}",
+    "name": "Nombre de la pista",
+    "tag": "Canción",
+    "tagPlaceholder": "Canción (tag)",
+    "favorite": "Marcar como favorita",
+    "unfavorite": "Quitar de favoritas",
+    "play": "Escuchar {{track}}",
+    "pause": "Pausar {{track}}",
+    "playing": "sonando",
+    "paused": "en pausa",
+    "whenSaved": "duración al guardar",
+    "split": "Partir aquí",
+    "splitHelp": "Pon el cabezal dentro de la pista, al menos a 0,5 s de los bordes.",
+    "resetTrim": "Restablecer recorte",
+    "fadeIn": "Fundido de entrada",
+    "fadeOut": "Fundido de salida",
+    "remove": "Quitar",
+    "handleStart": "Inicio de {{track}}",
+    "handleEnd": "Final de {{track}}",
+    "loupe": "Corte en {{time}}",
+    "join": "Unir con la siguiente",
+    "undo": "Deshacer",
+    "redo": "Rehacer",
+    "reset": "Resetear",
+    "resetConfirm": "¿Volver a los cortes automáticos? Puedes deshacerlo.",
+    "staleTitle": "Has cambiado los ajustes de corte",
+    "staleHelp": "Tus pistas no cambian hasta que vuelvas a cortar. Volver a cortar descarta tus ediciones.",
+    "recut": "Volver a cortar",
+    "recutConfirm": "¿Volver a cortar? Se pierden tus ediciones y el historial de deshacer.",
+    "filterTag": "Filtrar por canción",
+    "onlyFavorites": "Solo favoritas",
+    "keys": "Espacio: escuchar o pausar. ← →: 5 s. ↑ ↓: pista anterior o siguiente.",
+    "noMatch": "Ninguna pista coincide con el filtro",
+    "clearFilter": "Quitar filtro",
+    "removedTitle_one": "Pistas eliminadas (1)",
+    "removedTitle_other": "Pistas eliminadas ({{count}})",
+    "restore": "Restaurar",
+    "reasonShort": "{{duration}}, fragmento corto",
+    "reasonUser": "{{duration}}, quitada"
+  },
+  "common": {
+    "cancel": "Cancelar"
   }
 }

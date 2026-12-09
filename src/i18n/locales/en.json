@@ -54,17 +54,9 @@
     "cancelled": "Analysis cancelled.",
     "done_one": "Analysis done: 1 track",
     "done_other": "Analysis done: {{count}} tracks",
-    "doneHelp": "{{duration}} rehearsal. Change the cut settings and the tracks update instantly.",
+    "doneHelp": "{{duration}} rehearsal. Listen to the tracks, adjust the cuts and name them.",
     "noTracks": "No track is louder than the threshold",
-    "noTracksHelp": "Lower the silence threshold (for example to −40 dB) and check again.",
-    "hiddenShort_one": "1 fragment shorter than {{seconds}} s hidden",
-    "hiddenShort_other": "{{count}} fragments shorter than {{seconds}} s hidden"
-  },
-  "tracks": {
-    "number": "No.",
-    "start": "Start",
-    "end": "End",
-    "duration": "Length"
+    "noTracksHelp": "Lower the silence threshold (for example to −40 dB) and check again."
   },
   "errors": {
     "not-audio": {
@@ -91,5 +83,52 @@
       "title": "The analysis stopped because of an error",
       "help": "Analyze again. If it keeps happening, tell us via “Report a problem”."
     }
+  },
+  "editor": {
+    "title_one": "1 track",
+    "title_other": "{{count}} tracks",
+    "overviewLabel": "Waveform of the whole {{duration}} rehearsal with {{count}} tracks. Click to go to a track.",
+    "untitled": "Track {{n}}",
+    "name": "Track name",
+    "tag": "Song",
+    "tagPlaceholder": "Song (tag)",
+    "favorite": "Mark as favorite",
+    "unfavorite": "Remove from favorites",
+    "play": "Play {{track}}",
+    "pause": "Pause {{track}}",
+    "playing": "playing",
+    "paused": "paused",
+    "whenSaved": "length when saved",
+    "split": "Split here",
+    "splitHelp": "Put the playhead inside the track, at least 0.5 s from the edges.",
+    "resetTrim": "Reset trim",
+    "fadeIn": "Fade in",
+    "fadeOut": "Fade out",
+    "remove": "Remove",
+    "handleStart": "Start of {{track}}",
+    "handleEnd": "End of {{track}}",
+    "loupe": "Cut at {{time}}",
+    "join": "Join with next",
+    "undo": "Undo",
+    "redo": "Redo",
+    "reset": "Reset",
+    "resetConfirm": "Go back to the automatic cuts? You can undo it.",
+    "staleTitle": "You changed the cut settings",
+    "staleHelp": "Your tracks stay as they are until you cut again. Cutting again discards your edits.",
+    "recut": "Cut again",
+    "recutConfirm": "Cut again? Your edits and undo history are lost.",
+    "filterTag": "Filter by song",
+    "onlyFavorites": "Favorites only",
+    "keys": "Space: play or pause. ← →: 5 s. ↑ ↓: previous or next track.",
+    "noMatch": "No track matches the filter",
+    "clearFilter": "Clear filter",
+    "removedTitle_one": "Removed tracks (1)",
+    "removedTitle_other": "Removed tracks ({{count}})",
+    "restore": "Restore",
+    "reasonShort": "{{duration}}, short fragment",
+    "reasonUser": "{{duration}}, removed"
+  },
+  "common": {
+    "cancel": "Cancel"
   }
 }

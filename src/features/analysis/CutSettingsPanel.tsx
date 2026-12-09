@@ -1,4 +1,4 @@
-import { Button, InputNumber, Slider, Typography } from 'antd';
+import { Button, Collapse, InputNumber, Slider, Typography } from 'antd';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SETTING_LIMITS } from '../../audio/silence';
@@ -52,22 +52,62 @@ function SettingRow({ field }: { field: (typeof FIELDS)[number] }) {
   );
 }
 
+function SettingsFields() {
+  return (
+    <>
+      {FIELDS.map((f) => (
+        <SettingRow key={f.key} field={f} />
+      ))}
+    </>
+  );
+}
+
 export function CutSettingsPanel() {
   const { t } = useTranslation();
   const resetSettings = useSession((s) => s.resetSettings);
+  const analysed = useSession((s) => s.analysis.status === 'done');
+  const reset = (
+    <Button
+      type="link"
+      onClick={(e) => {
+        e.stopPropagation();
+        resetSettings();
+      }}
+    >
+      {t('settings.reset')}
+    </Button>
+  );
+
+  // Once there are tracks, the settings fold away so the waveforms lead.
+  if (analysed) {
+    return (
+      <Collapse
+        className="cut-settings-collapse"
+        items={[
+          {
+            key: 'settings',
+            label: t('settings.title'),
+            extra: reset,
+            children: (
+              <div className="cut-settings">
+                <SettingsFields />
+              </div>
+            ),
+          },
+        ]}
+      />
+    );
+  }
+
   return (
     <section className="cut-settings" aria-labelledby="cut-settings-title">
       <div className="section-head">
         <Typography.Title level={3} id="cut-settings-title">
           {t('settings.title')}
         </Typography.Title>
-        <Button type="link" onClick={resetSettings}>
-          {t('settings.reset')}
-        </Button>
+        {reset}
       </div>
-      {FIELDS.map((f) => (
-        <SettingRow key={f.key} field={f} />
-      ))}
+      <SettingsFields />
     </section>
   );
 }

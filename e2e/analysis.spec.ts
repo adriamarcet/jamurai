@@ -14,9 +14,10 @@ test('analyzes a WAV and finds the songs, hiding short fragments', async ({ page
   });
   await page.getByRole('button', { name: 'Analizar ensayo' }).click();
   await expect(page.getByText('Análisis terminado: 3 pistas')).toBeVisible();
-  await expect(page.getByText('1 fragmento de menos de 10 s oculto')).toBeVisible();
+  await expect(page.getByText('Pistas eliminadas (1)')).toBeVisible();
 
   // Settings re-cut instantly, without analysing again.
+  await page.getByRole('button', { name: 'Ajustes de corte' }).click();
   const minTrack = page.getByLabel('Duración mínima de pista').last();
   await minTrack.fill('3');
   await minTrack.blur();
