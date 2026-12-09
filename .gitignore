@@ -33,3 +33,11 @@ dist-ssr
 
 # Netlify
 .netlify 
+# Tests
+/test-results
+/playwright-report
+/coverage
+*.tsbuildinfo
+
+# Real recordings for local manual tests (never committed)
+/samples
