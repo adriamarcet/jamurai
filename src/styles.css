@@ -590,3 +590,31 @@ body {
     flex-basis: 100%;
   }
 }
+
+.drop-cta {
+  display: inline-block;
+  padding: 6px 16px;
+  border-radius: 6px;
+  background: var(--ant-color-primary);
+  color: var(--ant-color-text-light-solid);
+  font-weight: 500;
+}
+
+.source-drop .ant-upload-drag:hover .drop-cta {
+  background: var(--ant-color-primary-hover);
+}
+
+/* antd's dark algorithm dims danger text below AA: use Cue red as is. */
+[data-theme='light'] .ant-btn-dangerous.ant-btn-text:not(:disabled) {
+  color: #d43d2a;
+}
+
+[data-theme='dark'] .ant-btn-dangerous.ant-btn-text:not(:disabled) {
+  color: #f26b59; /* Cue red, a touch lighter for text on cards (4.7:1) */
+}
+
+.toast-undo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

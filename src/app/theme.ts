@@ -9,6 +9,9 @@ export const palette = {
     bg: '#F4F5F2', // Leader
     surface: '#FFFFFF',
     text: '#1F2126', // Graphite
+    /** Secondary text: ≥ 4.5:1 on bg, surface and the drop zone (WCAG AA). */
+    textSecondary: '#55585F',
+    placeholder: '#5F6268',
     wave: '#6B3F2A', // Oxide
     waveDim: '#C9BDB4',
     primary: '#2B4FC4', // Splice blue
@@ -19,6 +22,8 @@ export const palette = {
     bg: '#1F2126',
     surface: '#282B31',
     text: '#ECEDEA',
+    textSecondary: '#AEB1B8',
+    placeholder: '#9A9DA4',
     wave: '#D8B79C',
     waveDim: '#5A4C43',
     primary: '#7D98F2',
@@ -47,6 +52,11 @@ export function buildTheme(scheme: ColorScheme): ThemeConfig {
       colorBgLayout: p.bg,
       colorBgContainer: p.surface,
       colorText: p.text,
+      colorTextSecondary: p.textSecondary,
+      colorTextDescription: p.textSecondary,
+      colorTextPlaceholder: p.placeholder,
+      colorErrorText: p.cue,
+      colorErrorTextHover: p.cue,
       fontFamily: FONT,
       fontSize: 15,
       borderRadius: 6,

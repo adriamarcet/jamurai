@@ -2,6 +2,7 @@ import { Layout, Typography } from 'antd';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppHeader } from './app/AppHeader';
+import { UpdateNotice } from './app/UpdateNotice';
 import { ISSUES_URL, KOFI_URL } from './app/links';
 import { AnalysisPanel } from './features/analysis/AnalysisPanel';
 import { CutSettingsPanel } from './features/analysis/CutSettingsPanel';
@@ -21,6 +22,7 @@ export function App() {
     <Layout className="app">
       <AppHeader />
       <Layout.Content className="app-main">
+        <UpdateNotice />
         <SourcePicker />
         {hasFile && (
           <div className="workbench">

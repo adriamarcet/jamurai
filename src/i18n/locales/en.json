@@ -10,7 +10,10 @@
     },
     "kofi": "Support on Ko-fi",
     "contact": "Report a problem",
-    "privacy": "Your audio never leaves this device."
+    "privacy": "Your audio never leaves this device.",
+    "install": "Install app",
+    "update": "There is a new version of Jamurai. Your work is saved.",
+    "updateNow": "Update"
   },
   "empty": {
     "title": "Drop your rehearsal recording here",
@@ -126,7 +129,8 @@
     "removedTitle_other": "Removed tracks ({{count}})",
     "restore": "Restore",
     "reasonShort": "{{duration}}, short fragment",
-    "reasonUser": "{{duration}}, removed"
+    "reasonUser": "{{duration}}, removed",
+    "removedToast": "“{{name}}” moved to Removed tracks."
   },
   "common": {
     "cancel": "Cancel"

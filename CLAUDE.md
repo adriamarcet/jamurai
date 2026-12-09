@@ -4,7 +4,7 @@ Web app gratuita, sin backend, para músicos: subes la grabación larga de un en
 
 Este documento describe **lo que hace la app en esta rama**. Lo que falta por construir está en [`docs/design-features.md`](docs/design-features.md) (design doc, fuente de verdad de lo que hay que construir) y el plan en [`docs/PLAN.md`](docs/PLAN.md). Cada PR actualiza este archivo: sustituye el comportamiento antiguo por el nuevo.
 
-> Estado: **reescritura en curso, fase 4 (sesión)**. Analiza el ensayo, las pistas se escuchan, se editan y se guardan en WAV o MP3, y el trabajo se guarda solo en el navegador. Falta la PWA y el remate (fase 5). Las fases se integran en la rama `next`, que pasa a `main` (producción) al terminar la fase 3.
+> Estado: **reescritura completa (fases 0–5)**. Analiza el ensayo, las pistas se escuchan, se editan y se guardan en WAV o MP3, el trabajo se guarda solo en el navegador y la app se instala y funciona sin conexión. Las fases se integran en la rama `next`, que pasa a `main` (producción) al terminar la fase 3.
 
 ## Stack y ejecución
 
@@ -17,13 +17,15 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 - Exportación: `client-zip` (MIT) para el ZIP en streaming y `mediabunny` con `@mediabunny/mp3-encoder` (LAME en WebAssembly, LGPL) para el MP3 cuando el navegador no trae codificador propio. Se carga solo al guardar en MP3.
 - Fuente Archivo variable servida desde la app (`@fontsource-variable/archivo`), sin Google Fonts.
 - Node 24 LTS (`.nvmrc`). `npm run dev` (puerto 5173), `npm run build` → `dist/`.
+- PWA con `vite-plugin-pwa` (Workbox, `generateSW`, `registerType: 'prompt'`): precachea solo los archivos públicos de la app; `sw.js` y el manifiesto con `Cache-Control: no-cache`.
 - Deploy en Netlify (`netlify.toml`): Node 24, redirect SPA, cabeceras de seguridad y CSP sin hosts de terceros (`'wasm-unsafe-eval'` y `worker-src blob:` preparados para los workers y el codificador MP3).
 
 ## Tests y CI
 
 - `npm test`: Vitest (jsdom) para unitarios y componentes (`src/**/*.test.ts(x)`).
 - `npm run e2e`: Playwright en Chromium y Firefox (`e2e/`), contra el build de producción.
-- `npm run lint`, `npm run typecheck`.
+- `npm run lint`, `npm run typecheck`, `npm run format` (Prettier: comillas simples, 120 columnas).
+- e2e incluye una auditoría WCAG 2.1 AA con axe (`e2e/a11y.spec.ts`, claro y oscuro) y una prueba sin conexión (`e2e/offline.spec.ts`). Los e2e corren con `reducedMotion: 'reduce'`.
 - GitHub Actions (`.github/workflows/ci.yml`) en cada PR y push a `main`: lint, tipos, unitarios, build y e2e en los dos navegadores.
 
 ## Mapa de archivos
@@ -35,6 +37,9 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 | `src/app/theme.ts` | Paleta "edición de cinta" y tema de antd para claro/oscuro |
 | `src/app/AppProviders.tsx` | `ConfigProvider` con tema y locale de antd; sincroniza `lang`, `data-theme` y título del documento |
 | `src/app/AppHeader.tsx` | Logo, eslogan, selector de idioma, selector de tema, Ko-fi |
+| `src/app/UpdateNotice.tsx` | Registro del service worker y aviso "Hay una versión nueva" |
+| `src/app/useInstall.ts` | Botón "Instalar app" con `beforeinstallprompt` |
+| `public/` | Iconos de la app (SVG, 192, 512, maskable, apple-touch) |
 | `src/app/useJamuraiColors.ts` | Colores del tema para los componentes canvas propios |
 | `src/features/source/SourcePicker.tsx` | Zona para soltar o elegir el audio |
 | `src/lib/fileName.ts` | `stripExtension` y tipos de archivo aceptados |
@@ -72,6 +77,7 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 
 1. Logo de texto **"Jamurai"** (Archivo, anchura 125 %) con el eslogan **"Cut long audio files into tracks"**, que no se traduce.
 2. Selector de idioma (Español / English).
+   - **Instalar app** (botón de texto con icono) solo cuando el navegador ofrece instalar (`beforeinstallprompt`: Chrome, Edge, Android). En Firefox de escritorio y Safari no aparece.
 3. Selector de tema: Sistema (por defecto, sigue `prefers-color-scheme`), Claro u Oscuro. Se recuerda entre visitas.
 4. Enlace **"Apoya en Ko-fi"** (https://ko-fi.com/jamurai, pestaña nueva) siempre visible en cabecera y pie. No hay otros medios de donación.
 5. Pie: "Tu audio no sale de este dispositivo.", Ko-fi y "Informa de un problema" (GitHub Issues del repo).
@@ -84,7 +90,7 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 
 ## 3. Elegir audio
 
-1. Estado vacío: zona de arrastrar y soltar con una cinta plana dibujada, "Suelta aquí la grabación del ensayo" y el botón "Elegir archivo".
+1. Estado vacío: zona de arrastrar y soltar con una cinta plana dibujada, "Suelta aquí la grabación del ensayo" y "Elegir archivo" (con aspecto de botón; toda la zona es el control, sin botones anidados). Debajo, los ensayos recientes (sección 9).
 2. Acepta WAV/BWF/RF64, MP3, M4A/MP4 y AAC (`accept`), sin subir nada.
 3. Con archivo elegido se muestra su nombre **sin la extensión** (solo se quita la última: `ensayo.12.dic.mp3` → `ensayo.12.dic`), su tamaño y "Cambiar archivo".
 4. Elegir archivo no analiza nada: aparecen los ajustes de corte y el botón "Analizar ensayo". Cambiar de archivo cancela un análisis en curso.
@@ -126,13 +132,14 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
    - Tiempo: "duración al guardar" (de handle a handle) o, si es la pista del cabezal, "posición / duración" con "sonando" o "en pausa".
 3. **Onda de la pista** con el tramo entre handles en color y el resto atenuado; se ve audio vecino a los lados (≥ 5 s) para poder ampliar. El corte original se marca con una línea discontinua si los handles se han movido. Clic en la onda → cabezal ahí.
 4. **Handles** de inicio y final (amarillos, con corte en diagonal): se arrastran con el ratón o el dedo, o con el teclado (foco + ←/→ 0,1 s, Mayús 1 s). Pueden salir del corte original para recuperar audio vecino; mínimo 0,5 s de pista. Mientras se mueven o tienen el foco, una **lupa** flotante muestra ±2 s alrededor del corte con su tiempo exacto ("Corte en 5:05.4").
-5. Acciones: **Partir aquí** (en el cabezal, a ≥ 0,5 s de los bordes; la segunda mitad empieza sin nombre ni favorita), **Restablecer recorte** (vuelve al corte original), **Fundido de entrada / salida** (0,5 s, suena al escuchar y se aplicará al guardar), **Quitar**.
-6. **Unir con la siguiente** entre cada dos pistas seguidas (oculto mientras hay un filtro): una pista continua con el silencio intermedio. Se deshace con Deshacer o con "Partir aquí".
-7. **Pistas eliminadas (N)**, plegado: las quitadas y los fragmentos cortos, con escuchar y **Restaurar** (vuelve a su sitio en orden del ensayo).
-8. **Deshacer / Rehacer** (botones y ⌘Z / ⌘⇧Z, Ctrl+Z / Ctrl+Mayús+Z / Ctrl+Y) para todas las ediciones. **Resetear** vuelve a los cortes automáticos (con confirmación; se puede deshacer).
-9. **Filtros**: por canción (tag) y "Solo favoritas". Si nada coincide: "Ninguna pista coincide con el filtro" con "Quitar filtro".
-10. **Reproducción**: reproductor propio (Web Audio), una sola pista a la vez, siempre de handle a handle. Se decodifica por trozos de 4 s en un worker, nunca la pista entera. No hay URLs `blob:` de audio, así que no hay nada que liberar al quitar pistas o reanalizar.
-11. **Atajos** (fuera de campos de texto y handles): Espacio escuchar/pausar, ←/→ ±5 s, ↑/↓ pista anterior/siguiente (si suena, pasa a sonar la nueva; el foco va a su botón de escuchar).
+5. Al **Quitar** una pista sale un aviso "«Pista 02» está en Pistas eliminadas." con **Deshacer** durante 6 s.
+6. Acciones: **Partir aquí** (en el cabezal, a ≥ 0,5 s de los bordes; la segunda mitad empieza sin nombre ni favorita), **Restablecer recorte** (vuelve al corte original), **Fundido de entrada / salida** (0,5 s, suena al escuchar y se aplicará al guardar), **Quitar**.
+7. **Unir con la siguiente** entre cada dos pistas seguidas (oculto mientras hay un filtro): una pista continua con el silencio intermedio. Se deshace con Deshacer o con "Partir aquí".
+8. **Pistas eliminadas (N)**, plegado: las quitadas y los fragmentos cortos, con escuchar y **Restaurar** (vuelve a su sitio en orden del ensayo).
+9. **Deshacer / Rehacer** (botones y ⌘Z / ⌘⇧Z, Ctrl+Z / Ctrl+Mayús+Z / Ctrl+Y) para todas las ediciones. **Resetear** vuelve a los cortes automáticos (con confirmación; se puede deshacer).
+10. **Filtros**: por canción (tag) y "Solo favoritas". Si nada coincide: "Ninguna pista coincide con el filtro" con "Quitar filtro".
+11. **Reproducción**: reproductor propio (Web Audio), una sola pista a la vez, siempre de handle a handle. Se decodifica por trozos de 4 s en un worker, nunca la pista entera. No hay URLs `blob:` de audio, así que no hay nada que liberar al quitar pistas o reanalizar.
+12. **Atajos** (fuera de campos de texto y handles): Espacio escuchar/pausar, ←/→ ±5 s, ↑/↓ pista anterior/siguiente (si suena, pasa a sonar la nueva; el foco va a su botón de escuchar).
 
 ## 8. Guardar pistas
 
@@ -158,10 +165,16 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 5. **Continuar** pide el audio ("Elige el audio de «…» para continuar", con nombre y tamaño). Si el archivo no tiene la misma huella: "Este no es el audio de «…»" y no se carga.
 6. **Descargar proyecto .jamurai** (en "Guardar pistas"): JSON con los mismos datos, sin audio ni análisis. **Abrir proyecto .jamurai** (en recientes) lo lee, valida cada campo (recortes dentro del audio, ajustes en rango, ids únicos) y pide el audio igual que Continuar. Errores: no es un .jamurai, versión más nueva, dañado.
 
-## 10. Aspecto y accesibilidad
+## 10. Instalable y sin conexión
+
+1. Manifiesto: nombre "Jamurai", descripción con el eslogan, `display: standalone`, colores Graphite y Leader, icono propio (barras de onda con un corte de lápiz graso; versión maskable).
+2. Service worker: precachea HTML, JS, CSS, fuentes, iconos y el codificador MP3. Tras la primera visita todo funciona sin conexión, workers incluidos. **Nunca cachea audio**: el audio viene del disco y no pasa por la red (la prueba e2e lo comprueba mirando las cachés).
+3. Cuando hay versión nueva: aviso discreto arriba "Hay una versión nueva de Jamurai. Tu trabajo está guardado." con **Actualizar** (recarga con la versión nueva) o cerrar. Se busca actualización cada hora con la app abierta.
+
+## 11. Aspecto y accesibilidad
 
 1. Paleta: Leader `#F4F5F2`, Graphite `#1F2126`, Oxide `#6B3F2A` / `#D8B79C` (onda), Splice blue `#2B4FC4` / `#7D98F2` (primario), Grease pencil `#F0B429` (cortes y handles), Cue red `#D43D2A` / `#F0604D` (cabezal y borrar).
 2. Sin sombras, radios de 4–6 px, cifras tabulares en toda la app.
-3. Foco visible con el color primario. Con `prefers-reduced-motion` se anulan animaciones y transiciones.
+3. Foco visible con el color primario. Contraste WCAG AA comprobado con axe en claro y oscuro: texto secundario `#55585F` / `#AEB1B8`, placeholders `#5F6268` / `#9A9DA4`, texto de borrar Cue red (`#F26B59` en oscuro). Con `prefers-reduced-motion` se anulan animaciones y transiciones.
 4. Responsive hasta 360 px: por debajo de 720 px cada pista se apila (número y nombre, onda a todo el ancho, tiempo, acciones).
-5. Handles con `role="slider"`, nombre accesible ("Inicio de Ruta 66") y valor en texto; onda general con descripción; botones de escuchar con el nombre de la pista.
+5. Handles con `role="slider"`, nombre accesible ("Inicio de Ruta 66") y valor en texto; onda general con descripción; botones de escuchar con el nombre de la pista; sliders de ajustes con nombre y valor con unidad.

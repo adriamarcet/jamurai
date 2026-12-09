@@ -43,9 +43,8 @@ export function SourcePicker() {
           {t('empty.title')}
         </Typography.Title>
         <Typography.Paragraph type="secondary">{t('empty.hint')}</Typography.Paragraph>
-        <Button type="primary" tabIndex={-1}>
-          {t('source.choose')}
-        </Button>
+        {/* Looks like a button; the whole drop zone is the control (no nested buttons). */}
+        <span className="drop-cta">{t('source.choose')}</span>
       </Upload.Dragger>
       <RecentSessions />
     </>

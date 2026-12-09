@@ -48,6 +48,7 @@ async function prepare(page: Page) {
   // Bring back the short fragment and join it to the second track.
   await page.getByRole('button', { name: 'Pistas eliminadas (1)' }).click();
   await page.getByRole('button', { name: 'Restaurar' }).click();
+  await expect(rows).toHaveCount(4);
   await page.getByRole('button', { name: 'Unir con la siguiente' }).nth(1).click();
   await expect(rows).toHaveCount(3);
   return rows;

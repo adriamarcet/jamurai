@@ -34,7 +34,8 @@ function SettingRow({ field }: { field: (typeof FIELDS)[number] }) {
         step={step}
         value={value}
         onChange={(v) => setSetting(field.key, v)}
-        aria-label={label}
+        ariaLabelForHandle={label}
+        ariaValueTextFormatterForHandle={(v) => t(`settings.unit.${field.unit}`, { value: v })}
         tooltip={{ formatter: (v) => t(`settings.unit.${field.unit}`, { value: v }) }}
       />
       <InputNumber
@@ -87,10 +88,10 @@ export function CutSettingsPanel() {
           {
             key: 'settings',
             label: t('settings.title'),
-            extra: reset,
             children: (
               <div className="cut-settings">
                 <SettingsFields />
+                <div>{reset}</div>
               </div>
             ),
           },
