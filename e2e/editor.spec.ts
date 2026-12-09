@@ -144,3 +144,30 @@ test('plays one track at a time and moves with the keyboard', async ({ page }) =
   await page.keyboard.press(' ');
   await expect(rows(page).nth(1).getByText('en pausa')).toBeVisible();
 });
+
+test('moving a handle while playing plays again from the new cut', async ({ page }) => {
+  await openRehearsal(page);
+  const row = rows(page).nth(0);
+  await row.getByRole('button', { name: /^Escuchar/ }).click();
+  const clock = row.locator('.track-clock');
+  // Let it play past 0:03 so a restart is visible.
+  await expect(clock).toHaveText(/^0:0[3-9] \//, { timeout: 20_000 });
+
+  // Start handle: playback jumps back to the new start (the clock counts from it).
+  const start = row.getByRole('slider', { name: /Inicio de/ });
+  await start.focus();
+  await start.press('Shift+ArrowRight');
+  await expect(clock).toHaveText(/^0:0[0-1] \//);
+  await expect(row.getByText('sonando')).toBeVisible();
+
+  // End handle: playback jumps to two seconds before the new end.
+  const end = row.getByRole('slider', { name: /Final de/ });
+  await end.focus();
+  await end.press('Shift+ArrowLeft');
+  const secs = (s: string) => Number(s.split(':')[0]) * 60 + Number(s.split(':')[1]);
+  await expect(async () => {
+    const [p, d] = (await clock.innerText()).split(/\s*\/\s*/);
+    expect(secs(d!) - secs(p!.trim())).toBeLessThanOrEqual(2);
+  }).toPass();
+  await expect(row.getByText('sonando')).toBeVisible();
+});

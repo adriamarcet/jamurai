@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useJamuraiColors } from '../../app/useJamuraiColors';
 import { formatClock, formatPrecise } from '../../lib/time';
 import { useEditor } from '../../state/editor';
-import { cue, usePlayback } from '../../state/playback';
+import { auditionEdge, cue, usePlayback } from '../../state/playback';
 import { MIN_TRACK_SEC, type Track } from '../../state/tracks';
 import { useCanvas } from './useCanvas';
 import { useEnvelope } from './useEnvelope';
@@ -114,7 +114,10 @@ export function TrackWave({ track, label }: { track: Track; label: string }) {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
-      if (Math.abs(value - track[edge]) > 1e-3) trim(track.id, { [edge]: value });
+      if (Math.abs(value - track[edge]) > 1e-3) {
+        trim(track.id, { [edge]: value });
+        auditionEdge(track.id, edge);
+      }
       setDrag(null);
     };
     window.addEventListener('pointermove', move);
@@ -128,6 +131,7 @@ export function TrackWave({ track, label }: { track: Track; label: string }) {
     e.preventDefault();
     e.stopPropagation();
     trim(track.id, { [edge]: clampEdge(edge, track[edge] + delta) });
+    auditionEdge(track.id, edge, 250);
   };
 
   const onWaveClick = (e: React.MouseEvent<HTMLDivElement>) => {
