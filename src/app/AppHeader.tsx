@@ -36,12 +36,7 @@ export function AppHeader() {
             label: t(`app.theme.${v}`),
           }))}
         />
-        <Typography.Link
-          className="header-kofi"
-          href={KOFI_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
+        <Typography.Link className="header-kofi" href={KOFI_URL} target="_blank" rel="noopener noreferrer">
           {t('app.kofi')}
         </Typography.Link>
       </div>

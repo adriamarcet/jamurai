@@ -31,7 +31,11 @@ const FORBIDDEN = /[\\/:*?"<>|\u0000-\u001f\u007f]/g;
 
 /** Safe on Windows, macOS and Linux; never empty. */
 export function sanitize(part: string, fallback: string): string {
-  const clean = part.replace(FORBIDDEN, '-').replace(/\s+/g, ' ').trim().replace(/^[.\s]+|[.\s]+$/g, '');
+  const clean = part
+    .replace(FORBIDDEN, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^[.\s]+|[.\s]+$/g, '');
   return (clean || fallback).slice(0, 120).trim();
 }
 
@@ -79,7 +83,14 @@ export function buildPlan(tracks: Track[], o: NamingOptions): PlanItem[] {
     let path = `${folder}${base}.${o.extension}`;
     for (let k = 2; used.has(path.toLowerCase()); k++) path = `${folder}${base} (${k}).${o.extension}`;
     used.add(path.toLowerCase());
-    items.push({ trackId: track.id, path, start: track.start, end: track.end, fadeIn: track.fadeIn, fadeOut: track.fadeOut });
+    items.push({
+      trackId: track.id,
+      path,
+      start: track.start,
+      end: track.end,
+      fadeIn: track.fadeIn,
+      fadeOut: track.fadeOut,
+    });
   });
   return items;
 }

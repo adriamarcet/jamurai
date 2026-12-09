@@ -9,7 +9,14 @@ export type Destination =
   | { kind: 'memory' };
 
 export type ExportRequest =
-  | { type: 'start'; file: File; items: PlanItem[]; options: RenderOptions; destination: Destination; lastModified: number }
+  | {
+      type: 'start';
+      file: File;
+      items: PlanItem[];
+      options: RenderOptions;
+      destination: Destination;
+      lastModified: number;
+    }
   | { type: 'cancel' };
 
 export type ExportResponse =

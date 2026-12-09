@@ -7,10 +7,18 @@ test.use({ locale: 'es-ES' });
 
 test('analyzes a WAV and finds the songs, hiding short fragments', async ({ page }) => {
   await page.goto('/');
-  await page.locator('input[type=file]').setInputFiles({
+  await page.locator('.source-drop input[type=file]').setInputFiles({
     name: 'ensayo.wav',
     mimeType: 'audio/wav',
-    buffer: wavBuffer([[15, 0.8], [3, 0], [20, 0.8], [2, 0], [4, 0.8], [2, 0], [12, 0.8]]),
+    buffer: wavBuffer([
+      [15, 0.8],
+      [3, 0],
+      [20, 0.8],
+      [2, 0],
+      [4, 0.8],
+      [2, 0],
+      [12, 0.8],
+    ]),
   });
   await page.getByRole('button', { name: 'Analizar ensayo' }).click();
   await expect(page.getByText('Análisis terminado: 3 pistas')).toBeVisible();
@@ -32,7 +40,9 @@ test('analyzes a WAV and finds the songs, hiding short fragments', async ({ page
 for (const fixture of ['two-songs.mp3', 'two-songs.m4a']) {
   test(`decodes ${fixture} in chunks`, async ({ page, browserName }) => {
     await page.goto('/');
-    await page.locator('input[type=file]').setInputFiles(path.join(import.meta.dirname, 'fixtures', fixture));
+    await page
+      .locator('.source-drop input[type=file]')
+      .setInputFiles(path.join(import.meta.dirname, 'fixtures', fixture));
     await page.getByRole('button', { name: 'Analizar ensayo' }).click();
     const done = page.getByText('Análisis terminado: 2 pistas');
     const unsupported = page.getByText('Este navegador no puede leer este tipo de audio');
@@ -44,7 +54,7 @@ for (const fixture of ['two-songs.mp3', 'two-songs.m4a']) {
 
 test('explains what to do with a file that is not audio', async ({ page }) => {
   await page.goto('/');
-  await page.locator('input[type=file]').setInputFiles({
+  await page.locator('.source-drop input[type=file]').setInputFiles({
     name: 'notas.mp3',
     mimeType: 'audio/mpeg',
     buffer: Buffer.from('esto no es audio'.repeat(100)),
@@ -57,7 +67,7 @@ test('cancels a long analysis', async ({ page }, testInfo) => {
   const file = testInfo.outputPath('largo.wav');
   await writeFile(file, wavBuffer([[600, 0.5]], 44100));
   await page.goto('/');
-  await page.locator('input[type=file]').setInputFiles(file);
+  await page.locator('.source-drop input[type=file]').setInputFiles(file);
   await page.getByRole('button', { name: 'Analizar ensayo' }).click();
   await page.getByRole('button', { name: 'Cancelar análisis' }).click();
   await expect(page.getByText('Análisis cancelado.')).toBeVisible();

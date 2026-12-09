@@ -4,7 +4,7 @@ Web app gratuita, sin backend, para músicos: subes la grabación larga de un en
 
 Este documento describe **lo que hace la app en esta rama**. Lo que falta por construir está en [`docs/design-features.md`](docs/design-features.md) (design doc, fuente de verdad de lo que hay que construir) y el plan en [`docs/PLAN.md`](docs/PLAN.md). Cada PR actualiza este archivo: sustituye el comportamiento antiguo por el nuevo.
 
-> Estado: **reescritura en curso, fase 3 (exportación)**. Analiza el ensayo, las pistas se escuchan, se editan y se guardan en WAV o MP3. La sesión todavía no se recuerda al recargar (fase 4). Las fases se integran en la rama `next`, que pasa a `main` (producción) al terminar la fase 3.
+> Estado: **reescritura en curso, fase 4 (sesión)**. Analiza el ensayo, las pistas se escuchan, se editan y se guardan en WAV o MP3, y el trabajo se guarda solo en el navegador. Falta la PWA y el remate (fase 5). Las fases se integran en la rama `next`, que pasa a `main` (producción) al terminar la fase 3.
 
 ## Stack y ejecución
 
@@ -12,7 +12,7 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
   - TypeScript 7 todavía no es compatible con `typescript-eslint`; se sube cuando lo sea.
 - Ant Design 6 como sistema de componentes, personalizado vía `ConfigProvider` (`src/app/theme.ts`). Sin Tailwind.
 - i18n con `react-i18next`: español e inglés. Textos en `src/i18n/locales/{es,en}.json`; ningún texto de interfaz va en el código.
-- Estado con `zustand`: preferencias (`jamurai.preferences`), ajustes de corte (`jamurai.cut-settings`), repertorio de tags (`jamurai.repertoire`) y opciones de guardado (`jamurai.export`) persistidos en `localStorage`. La edición de pistas vive en memoria (se persiste en la fase 4).
+- Estado con `zustand`: preferencias (`jamurai.preferences`), ajustes de corte (`jamurai.cut-settings`), repertorio de tags (`jamurai.repertoire`) y opciones de guardado (`jamurai.export`) persistidos en `localStorage`. El trabajo de cada ensayo (sin audio) se guarda en IndexedDB (`src/persist/`).
 - Audio: lector WAV propio por bloques y `mediabunny` (MPL-2.0) para demultiplexar y decodificar MP3/M4A/AAC por trozos con WebCodecs, todo dentro de un Web Worker.
 - Exportación: `client-zip` (MIT) para el ZIP en streaming y `mediabunny` con `@mediabunny/mp3-encoder` (LAME en WebAssembly, LGPL) para el MP3 cuando el navegador no trae codificador propio. Se carga solo al guardar en MP3.
 - Fuente Archivo variable servida desde la app (`@fontsource-variable/archivo`), sin Google Fonts.
@@ -58,6 +58,11 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 | `src/export/loudness.ts` | Medidor de loudness BS.1770 (LUFS integrado) y pico; ganancia de normalización |
 | `src/export/render.ts` | Pista con ganancia y fundidos; WAV a calidad original y MP3 en streaming |
 | `src/export/export.worker.ts`, `exportClient.ts`, `exportProtocol.ts` | Worker de guardado: ZIP o carpeta, progreso, cancelar, destino (archivo elegido, OPFS o memoria) |
+| `src/persist/fingerprint.ts` | Huella del audio: SHA-256 del tamaño, el primer y el último MB |
+| `src/persist/sessionDoc.ts` | Formato de sesión y `.jamurai` (versión 1), validación al leer |
+| `src/persist/db.ts` | IndexedDB `jamurai`: sesiones y análisis por huella, recientes, límite de 20 |
+| `src/state/persistence.ts` | Guardado automático, ensayos recientes, continuar, importar y comprobar la huella |
+| `src/features/source/Sessions.tsx` | Ensayos recientes, avisos de "elige el audio" y "ya trabajaste en este ensayo" |
 | `src/state/exporter.ts` | Opciones de guardado recordadas y estado del guardado |
 | `src/features/export/ExportPanel.tsx` | Panel "Guardar pistas" |
 | `src/i18n/` | Configuración de idiomas y traducciones |
@@ -83,6 +88,7 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 2. Acepta WAV/BWF/RF64, MP3, M4A/MP4 y AAC (`accept`), sin subir nada.
 3. Con archivo elegido se muestra su nombre **sin la extensión** (solo se quita la última: `ensayo.12.dic.mp3` → `ensayo.12.dic`), su tamaño y "Cambiar archivo".
 4. Elegir archivo no analiza nada: aparecen los ajustes de corte y el botón "Analizar ensayo". Cambiar de archivo cancela un análisis en curso.
+5. Si ese audio ya tiene trabajo guardado (misma huella), en vez de los ajustes sale "Ya trabajaste en este ensayo (guardado el …)" con **Continuar donde lo dejé** o **Empezar de cero**. Empezar de cero no borra nada hasta la primera edición.
 
 ## 4. Ajustes de corte
 
@@ -143,7 +149,16 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 9. **Guardar en una carpeta** (solo donde existe `showDirectoryPicker`, Chrome/Edge): crea dentro una carpeta `Jamurai_AAAA-MM-DD` con los archivos sueltos.
 10. Todo se hace en un Web Worker, decodificando el original de una pasada por pista (sin saltos, así que sin clics en MP3/AAC). Progreso con el archivo en curso y tiempo restante, y **Cancelar guardado**, que borra lo escrito a medias. Al terminar: "N pistas guardadas en …".
 
-## 9. Aspecto y accesibilidad
+## 9. Sesión, ensayos recientes y .jamurai
+
+1. **Guardado automático** en IndexedDB, 0,4 s después de cada cambio y al ocultar la pestaña: nombre, tamaño y huella del audio, ajustes de corte, todas las pistas (recortes, partes, uniones, nombres, tags, favoritas, fundidos, eliminadas) y la fecha de guardado elegida. **Nunca el audio**. El análisis (envolvente, ≈ 6 MB por hora) se guarda aparte para continuar sin volver a analizar. El historial de deshacer no se guarda.
+2. Huella del audio: SHA-256 del tamaño y del primer y último MB (rápida con archivos de 2 GB). Cambia si el archivo se recorta o se recodifica.
+3. Los cortes automáticos sin tocar nunca sustituyen un trabajo guardado del mismo audio.
+4. **Ensayos recientes** en el estado vacío (los 20 últimos, el más reciente primero): nombre, pistas, duración y cuándo se guardó, con **Continuar** y **Olvidar** (con confirmación; no toca el audio). Si el navegador no deja usar IndexedDB (ventana privada), se avisa.
+5. **Continuar** pide el audio ("Elige el audio de «…» para continuar", con nombre y tamaño). Si el archivo no tiene la misma huella: "Este no es el audio de «…»" y no se carga.
+6. **Descargar proyecto .jamurai** (en "Guardar pistas"): JSON con los mismos datos, sin audio ni análisis. **Abrir proyecto .jamurai** (en recientes) lo lee, valida cada campo (recortes dentro del audio, ajustes en rango, ids únicos) y pide el audio igual que Continuar. Errores: no es un .jamurai, versión más nueva, dañado.
+
+## 10. Aspecto y accesibilidad
 
 1. Paleta: Leader `#F4F5F2`, Graphite `#1F2126`, Oxide `#6B3F2A` / `#D8B79C` (onda), Splice blue `#2B4FC4` / `#7D98F2` (primario), Grease pencil `#F0B429` (cortes y handles), Cue red `#D43D2A` / `#F0604D` (cabezal y borrar).
 2. Sin sombras, radios de 4–6 px, cifras tabulares en toda la app.

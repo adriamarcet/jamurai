@@ -176,5 +176,34 @@
     "favoriteWord": "FAVORITA",
     "trackWord": "Pista",
     "noTagFolder": "Sin canción"
+  },
+  "sessions": {
+    "recent": "Ensayos recientes",
+    "none": "Aquí aparecerán los ensayos en los que trabajes. Se guardan solos en este navegador.",
+    "unavailable": "Este navegador no deja guardar el trabajo (¿ventana privada?). Puedes descargar el proyecto .jamurai al terminar.",
+    "note": "Se guardan los cortes, nombres y tags, nunca el audio.",
+    "meta_one": "{{count}} pista, {{duration}}, guardado el {{saved}}",
+    "meta_other": "{{count}} pistas, {{duration}}, guardado el {{saved}}",
+    "continue": "Continuar",
+    "forget": "Olvidar",
+    "forgetLabel": "Olvidar {{name}}",
+    "forgetConfirm": "¿Olvidar el trabajo de «{{name}}»? El audio no se toca.",
+    "import": "Abrir proyecto .jamurai",
+    "waiting": "Elige el audio de «{{name}}» para continuar",
+    "mismatch": "Este no es el audio de «{{name}}»",
+    "waitingHelp": "Tiene que ser el mismo archivo: {{file}}, {{size}}. Suéltalo aquí o pulsa «Elegir archivo».",
+    "found": "Ya trabajaste en este ensayo (guardado el {{saved}})",
+    "foundHelp_one": "Tienes {{count}} pista con tus cortes y nombres.",
+    "foundHelp_other": "Tienes {{count}} pistas con tus cortes y nombres.",
+    "continueHere": "Continuar donde lo dejé",
+    "startOver": "Empezar de cero",
+    "download": "Descargar proyecto .jamurai",
+    "downloadHelp": "Cortes, nombres y tags, sin audio, para seguir en otro ordenador con el mismo archivo.",
+    "error": {
+      "not-jamurai": "Ese archivo no es un proyecto .jamurai.",
+      "newer-version": "Ese proyecto es de una versión más nueva de Jamurai. Recarga la página y vuelve a probar.",
+      "invalid": "El proyecto .jamurai está dañado y no se puede abrir.",
+      "storage": "No se ha podido guardar el trabajo en este navegador."
+    }
   }
 }

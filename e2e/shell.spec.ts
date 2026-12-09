@@ -45,7 +45,7 @@ test('shows the chosen file name without cutting it at the first dot', async ({ 
   const context = await browser.newContext({ locale: 'es-ES' });
   const page = await context.newPage();
   await page.goto('/');
-  await page.locator('input[type=file]').setInputFiles({
+  await page.locator('.source-drop input[type=file]').setInputFiles({
     name: 'ensayo.12.dic.mp3',
     mimeType: 'audio/mpeg',
     buffer: Buffer.alloc(1024),

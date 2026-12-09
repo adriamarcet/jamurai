@@ -6,7 +6,15 @@ import type { PlanItem } from './naming';
 import { measureGain, shapeForMp3, wavFile, type Control } from './render';
 
 const ctl = (): Control => ({ cancelled: false, tick: () => {} });
-const item = (o: Partial<PlanItem> = {}): PlanItem => ({ trackId: 't', path: 'x.wav', start: 0.5, end: 2.5, fadeIn: false, fadeOut: false, ...o });
+const item = (o: Partial<PlanItem> = {}): PlanItem => ({
+  trackId: 't',
+  path: 'x.wav',
+  start: 0.5,
+  end: 2.5,
+  fadeIn: false,
+  fadeOut: false,
+  ...o,
+});
 
 async function bytesOf(stream: ReadableStream<Uint8Array>) {
   return new Uint8Array(await new Response(stream).arrayBuffer());

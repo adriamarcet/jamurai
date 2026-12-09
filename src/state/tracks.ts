@@ -24,8 +24,7 @@ export const MIN_TRACK_SEC = 0.5;
 let seq = 0;
 export const newId = () => `t${Date.now().toString(36)}${(seq++).toString(36)}`;
 
-const sortByStart = (tracks: Track[]) =>
-  [...tracks].sort((a, b) => a.origStart - b.origStart || a.start - b.start);
+const sortByStart = (tracks: Track[]) => [...tracks].sort((a, b) => a.origStart - b.origStart || a.start - b.start);
 
 export function fromDetected(detected: DetectedTrack[]): Track[] {
   return detected.map((d) => ({
