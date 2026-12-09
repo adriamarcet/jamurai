@@ -171,3 +171,15 @@ test('moving a handle while playing plays again from the new cut', async ({ page
   }).toPass();
   await expect(row.getByText('sonando')).toBeVisible();
 });
+
+test('removing the track that is playing stops playback', async ({ page }) => {
+  await openRehearsal(page);
+  const row = rows(page).nth(1);
+  await row.getByRole('button', { name: /^Escuchar/ }).click();
+  await expect(row.getByText('sonando')).toBeVisible();
+  await row.getByRole('button', { name: 'Quitar' }).click();
+  // Bring it back: it must be paused, not still sounding in the background.
+  await page.locator('.toast-undo').getByRole('button', { name: 'Deshacer' }).click();
+  await expect(rows(page).nth(1).getByText('en pausa')).toBeVisible();
+  await expect(page.getByText('sonando')).toHaveCount(0);
+});
