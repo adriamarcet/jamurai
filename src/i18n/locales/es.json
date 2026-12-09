@@ -10,7 +10,10 @@
     },
     "kofi": "Apoya en Ko-fi",
     "contact": "Informa de un problema",
-    "privacy": "Tu audio no sale de este dispositivo."
+    "privacy": "Tu audio no sale de este dispositivo.",
+    "install": "Instalar app",
+    "update": "Hay una versión nueva de Jamurai. Tu trabajo está guardado.",
+    "updateNow": "Actualizar"
   },
   "empty": {
     "title": "Suelta aquí la grabación del ensayo",
@@ -126,7 +129,8 @@
     "removedTitle_other": "Pistas eliminadas ({{count}})",
     "restore": "Restaurar",
     "reasonShort": "{{duration}}, fragmento corto",
-    "reasonUser": "{{duration}}, quitada"
+    "reasonUser": "{{duration}}, quitada",
+    "removedToast": "«{{name}}» está en Pistas eliminadas."
   },
   "common": {
     "cancel": "Cancelar"

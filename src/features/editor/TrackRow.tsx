@@ -1,5 +1,5 @@
 import { CaretRightFilled, PauseOutlined, StarFilled, StarOutlined } from '@ant-design/icons';
-import { AutoComplete, Button, Checkbox, Input, Tooltip, Typography } from 'antd';
+import { App, AutoComplete, Button, Checkbox, Input, Tooltip, Typography } from 'antd';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatClock } from '../../lib/time';
@@ -97,6 +97,31 @@ export function TrackRow({ track, n }: { track: Track; n: number }) {
   const label = useTrackLabel()(track, n);
   const active = useEditor((s) => s.activeId === track.id);
   const { toggleFavorite, remove, split, resetTrim, setFade, setActive } = useEditor.getState();
+  const { message } = App.useApp();
+  const removeWithUndo = () => {
+    remove(track.id);
+    const key = `removed-${track.id}`;
+    void message.open({
+      key,
+      type: 'info',
+      duration: 6,
+      content: (
+        <span className="toast-undo">
+          {t('editor.removedToast', { name: label })}
+          <Button
+            size="small"
+            type="link"
+            onClick={() => {
+              useEditor.getState().undo();
+              message.destroy(key);
+            }}
+          >
+            {t('editor.undo')}
+          </Button>
+        </span>
+      ),
+    });
+  };
   const playing = usePlayback((s) => s.playing && s.trackId === track.id);
   const position = usePlayback((s) => (s.trackId === track.id ? s.position : null));
   const toggle = usePlayback((s) => s.toggle);
@@ -167,7 +192,7 @@ export function TrackRow({ track, n }: { track: Track; n: number }) {
         <Checkbox checked={track.fadeOut} onChange={(e) => setFade(track.id, 'fadeOut', e.target.checked)}>
           {t('editor.fadeOut')}
         </Checkbox>
-        <Button size="small" type="text" danger onClick={() => remove(track.id)}>
+        <Button size="small" type="text" danger onClick={removeWithUndo}>
           {t('editor.remove')}
         </Button>
       </div>

@@ -49,6 +49,11 @@ test('removes, restores, joins, splits and undoes', async ({ page }) => {
   // Remove the second track: numbers stay without gaps.
   await rows(page).nth(1).getByRole('button', { name: 'Quitar' }).click();
   await expect(rows(page)).toHaveCount(2);
+  // The toast offers to undo right away.
+  await page.locator('.toast-undo').getByRole('button', { name: 'Deshacer' }).click();
+  await expect(rows(page)).toHaveCount(3);
+  await rows(page).nth(1).getByRole('button', { name: 'Quitar' }).click();
+  await expect(rows(page)).toHaveCount(2);
   await expect(page.locator('.track-num')).toHaveText(['01', '02']);
   await page.getByRole('button', { name: 'Pistas eliminadas (2)' }).click();
   await page.getByRole('button', { name: 'Restaurar' }).first().click();
@@ -57,6 +62,19 @@ test('removes, restores, joins, splits and undoes', async ({ page }) => {
   // Restore the short fragment as well, then join it to the previous song.
   await page.getByRole('button', { name: 'Restaurar' }).first().click();
   await expect(rows(page)).toHaveCount(4);
+  // Short tracks used to show an empty waveform and 0:00 (known bug).
+  await expect(rows(page).nth(2).locator('.track-clock')).toHaveText('0:05');
+  const ink = await rows(page)
+    .nth(2)
+    .locator('canvas')
+    .first()
+    .evaluate((c: HTMLCanvasElement) => {
+      const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+      let n = 0;
+      for (let i = 3; i < d.length; i += 4) if (d[i]! > 0) n++;
+      return n;
+    });
+  expect(ink).toBeGreaterThan(100);
   await page.getByRole('button', { name: 'Unir con la siguiente' }).nth(1).click();
   await expect(rows(page)).toHaveCount(3);
   await expect(rows(page).nth(1).locator('.track-clock')).toHaveText('0:32');
@@ -75,8 +93,14 @@ test('removes, restores, joins, splits and undoes', async ({ page }) => {
   await expect(rows(page)).toHaveCount(4);
 
   // Reset goes back to the automatic cuts.
-  await page.getByRole('button', { name: 'Resetear' }).click();
-  await page.locator('.ant-popconfirm').getByRole('button', { name: 'Resetear' }).click();
+  await expect(page.locator('.editor-history').getByRole('button', { name: 'Resetear' })).toBeEnabled();
+  await page.locator('.editor-history').getByRole('button', { name: 'Resetear' }).click();
+  const confirm = page.locator('.ant-popconfirm:visible');
+  await expect(confirm).toBeVisible();
+  // antd re-aligns the popover right after it opens; under load a real click
+  // can land where it was a frame earlier. Fire the click on the button itself.
+  await confirm.getByRole('button', { name: 'Resetear' }).dispatchEvent('click');
+  await expect(confirm).toBeHidden();
   await expect(rows(page)).toHaveCount(3);
 });
 

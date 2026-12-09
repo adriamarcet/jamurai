@@ -1,8 +1,10 @@
-import { Segmented, Select, Typography } from 'antd';
+import { DownloadOutlined } from '@ant-design/icons';
+import { Button, Segmented, Select, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { SUPPORTED_LANGUAGES, toLanguage, type Language } from '../i18n';
 import { usePreferences, type ThemePreference } from '../state/preferences';
 import { KOFI_URL } from './links';
+import { useInstall } from './useInstall';
 
 const LANGUAGE_NAMES: Record<Language, string> = { es: 'Español', en: 'English' };
 
@@ -10,6 +12,7 @@ export function AppHeader() {
   const { t, i18n } = useTranslation();
   const theme = usePreferences((s) => s.theme);
   const setTheme = usePreferences((s) => s.setTheme);
+  const install = useInstall();
 
   return (
     <header className="app-header">
@@ -36,6 +39,11 @@ export function AppHeader() {
             label: t(`app.theme.${v}`),
           }))}
         />
+        {install && (
+          <Button type="text" icon={<DownloadOutlined />} onClick={() => void install()}>
+            {t('app.install')}
+          </Button>
+        )}
         <Typography.Link className="header-kofi" href={KOFI_URL} target="_blank" rel="noopener noreferrer">
           {t('app.kofi')}
         </Typography.Link>
