@@ -4,7 +4,7 @@ Web app gratuita, sin backend, para músicos: subes la grabación larga de un en
 
 Este documento describe **lo que hace la app en esta rama**. Lo que falta por construir está en [`docs/design-features.md`](docs/design-features.md) (design doc, fuente de verdad de lo que hay que construir) y el plan en [`docs/PLAN.md`](docs/PLAN.md). Cada PR actualiza este archivo: sustituye el comportamiento antiguo por el nuevo.
 
-> Estado: **reescritura en curso, fase 0 (base)**. Todavía no analiza ni corta audio. La versión anterior (React + Tailwind) se ha retirado de esta rama.
+> Estado: **reescritura en curso, fase 1 (motor de audio)**. Analiza el ensayo y calcula las pistas; todavía no se pueden escuchar, editar ni guardar (fases 2 y 3). Las fases se integran en la rama `next`, que pasa a `main` (producción) al terminar la fase 3.
 
 ## Stack y ejecución
 
@@ -12,7 +12,8 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
   - TypeScript 7 todavía no es compatible con `typescript-eslint`; se sube cuando lo sea.
 - Ant Design 6 como sistema de componentes, personalizado vía `ConfigProvider` (`src/app/theme.ts`). Sin Tailwind.
 - i18n con `react-i18next`: español e inglés. Textos en `src/i18n/locales/{es,en}.json`; ningún texto de interfaz va en el código.
-- Estado con `zustand` (preferencias persistidas en `localStorage` con la clave `jamurai.preferences`).
+- Estado con `zustand`: preferencias (`jamurai.preferences`) y ajustes de corte (`jamurai.cut-settings`) persistidos en `localStorage`.
+- Audio: lector WAV propio por bloques y `mediabunny` (MPL-2.0) para demultiplexar y decodificar MP3/M4A/AAC por trozos con WebCodecs, todo dentro de un Web Worker.
 - Fuente Archivo variable servida desde la app (`@fontsource-variable/archivo`), sin Google Fonts.
 - Node 24 LTS (`.nvmrc`). `npm run dev` (puerto 5173), `npm run build` → `dist/`.
 - Deploy en Netlify (`netlify.toml`): Node 24, redirect SPA, cabeceras de seguridad y CSP sin hosts de terceros (`'wasm-unsafe-eval'` y `worker-src blob:` preparados para los workers y el codificador MP3).
@@ -36,6 +37,15 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 | `src/app/useJamuraiColors.ts` | Colores del tema para los componentes canvas propios |
 | `src/features/source/SourcePicker.tsx` | Zona para soltar o elegir el audio |
 | `src/lib/fileName.ts` | `stripExtension` y tipos de archivo aceptados |
+| `src/lib/time.ts` | Formato de tiempos (`3:05`, `1:02:03`) |
+| `src/audio/wav.ts` | Cabecera WAV/BWF/RF64 y conversión de bloques a float |
+| `src/audio/wavWriter.ts` | Escritura de WAV 8/16/24/32 bit y float |
+| `src/audio/envelope.ts` | `EnvelopeBuilder`: RMS por ventana de 50 ms y picos para la onda |
+| `src/audio/silence.ts` | Ajustes por defecto y límites, validación, detección de silencios y de pistas |
+| `src/audio/analyzeFile.ts` | Análisis completo de un archivo (WAV o comprimido) por bloques |
+| `src/audio/analysis.worker.ts`, `analysisClient.ts` | Worker de análisis, progreso con tiempo restante y cancelación |
+| `src/state/session.ts` | Archivo elegido, ajustes de corte y estado del análisis |
+| `src/features/analysis/` | Panel de ajustes de corte y panel de análisis/resultado |
 | `src/i18n/` | Configuración de idiomas y traducciones |
 | `src/state/preferences.ts` | Preferencia de tema |
 
@@ -58,9 +68,35 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 1. Estado vacío: zona de arrastrar y soltar con una cinta plana dibujada, "Suelta aquí la grabación del ensayo" y el botón "Elegir archivo".
 2. Acepta WAV/BWF/RF64, MP3, M4A/MP4 y AAC (`accept`), sin subir nada.
 3. Con archivo elegido se muestra su nombre **sin la extensión** (solo se quita la última: `ensayo.12.dic.mp3` → `ensayo.12.dic`), su tamaño y "Cambiar archivo".
-4. Todavía no hay análisis: llega en la fase 1.
+4. Elegir archivo no analiza nada: aparecen los ajustes de corte y el botón "Analizar ensayo". Cambiar de archivo cancela un análisis en curso.
 
-## 4. Aspecto y accesibilidad
+## 4. Ajustes de corte
+
+1. **Umbral de silencio**: −60 a −20 dB, paso 1, por defecto **−20 dB**.
+2. **Silencio mínimo**: 1 a 10 s, paso 0,5, por defecto **1 s**.
+3. **Duración mínima de pista**: 0 a 60 s, paso 1, por defecto **10 s**.
+4. Cada ajuste tiene slider y campo numérico con texto de ayuda. Lo escrito a mano se valida: vacío o no numérico mantiene el valor anterior (nunca `NaN`), fuera de rango se ajusta al límite, y se acepta coma decimal.
+5. "Volver a los valores por defecto". Los ajustes se recuerdan entre visitas.
+6. Tras analizar, cambiar un ajuste recalcula las pistas al momento, sin volver a leer el archivo.
+
+## 5. Análisis
+
+1. Se ejecuta en un Web Worker; la interfaz no se bloquea.
+2. **WAV** (PCM 8/16/24/32 bit, float 32/64, `WAVE_FORMAT_EXTENSIBLE`, BWF y RF64): se lee en bloques de 4 MB. Se saltan los chunks desconocidos; si el tamaño de `data` es 0 o mayor que el archivo (grabadora cortada), se usa lo que hay. La fecha de grabación sale del chunk `bext` si existe.
+3. **MP3, M4A/AAC y otros comprimidos**: `mediabunny` lee el archivo por trozos y decodifica con WebCodecs. Si el navegador no tiene el códec, error "Este navegador no puede leer este tipo de audio" (todavía sin ffmpeg.wasm de reserva).
+4. Nunca se guarda el audio decodificado: solo la envolvente (RMS del canal más fuerte por ventana de 50 ms, en dBFS) y los picos min/max cada 10 ms para la onda. Memoria proporcional a la duración (≈ 6 MB por hora).
+5. Barra de progreso real (% leído) con "Quedan unos m:ss" (a partir del 2 % y 1 s) y botón **"Cancelar análisis"**, que termina el worker y libera su memoria → "Análisis cancelado.".
+6. El resultado y los errores se quedan visibles hasta el siguiente análisis. Errores con qué ha pasado y cómo arreglarlo: no es audio, códec no soportado, WAV en formato no soportado, archivo sin audio, no se pudo leer, error desconocido.
+
+## 6. Detección de pistas
+
+1. Una ventana es silencio si **todos** los canales están por debajo del umbral (RMS del canal más fuerte < umbral). Un pico aislado no rompe un silencio.
+2. Un silencio es una racha de ventanas silenciosas de al menos el silencio mínimo. También cuentan los del principio y el final.
+3. Cada pista va del final de un silencio al inicio del siguiente, más **0,5 s** de margen a cada lado tomados del silencio (nunca más de la mitad de un silencio entre dos pistas, para que no se solapen).
+4. Las pistas más cortas que la duración mínima no se descartan: se marcan como cortas y se ocultan en "N fragmentos de menos de X s ocultos" (plegado), con su inicio, final y duración reales.
+5. Resultado: "Análisis terminado: N pistas" y una tabla con Nº (01, 02… sin huecos), inicio, final y duración. Si no hay ninguna pista: aviso para bajar el umbral.
+
+## 7. Aspecto y accesibilidad
 
 1. Paleta: Leader `#F4F5F2`, Graphite `#1F2126`, Oxide `#6B3F2A` / `#D8B79C` (onda), Splice blue `#2B4FC4` / `#7D98F2` (primario), Grease pencil `#F0B429` (cortes y handles), Cue red `#D43D2A` / `#F0604D` (cabezal y borrar).
 2. Sin sombras, radios de 4–6 px, cifras tabulares en toda la app.

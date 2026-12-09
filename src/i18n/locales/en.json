@@ -19,5 +19,77 @@
   "source": {
     "choose": "Choose file",
     "change": "Change file"
+  },
+  "settings": {
+    "title": "Cut settings",
+    "reset": "Restore defaults",
+    "thresholdDb": {
+      "label": "Silence threshold",
+      "help": "Anything quieter than this counts as silence. Raise it if there is background noise between songs."
+    },
+    "minSilenceSec": {
+      "label": "Minimum silence",
+      "help": "How long a silence must last to cut there."
+    },
+    "minTrackSec": {
+      "label": "Minimum track length",
+      "help": "Shorter fragments are hidden, and you can bring them back."
+    },
+    "unit": {
+      "db": "{{value}} dB",
+      "s": "{{value}} s"
+    },
+    "unitShort": {
+      "db": "dB",
+      "s": "s"
+    }
+  },
+  "analysis": {
+    "start": "Analyze rehearsal",
+    "again": "Analyze again",
+    "running": "Analyzing the rehearsal…",
+    "estimating": "Estimating time left…",
+    "remaining": "About {{time}} left",
+    "cancel": "Cancel analysis",
+    "cancelled": "Analysis cancelled.",
+    "done_one": "Analysis done: 1 track",
+    "done_other": "Analysis done: {{count}} tracks",
+    "doneHelp": "{{duration}} rehearsal. Change the cut settings and the tracks update instantly.",
+    "noTracks": "No track is louder than the threshold",
+    "noTracksHelp": "Lower the silence threshold (for example to −40 dB) and check again.",
+    "hiddenShort_one": "1 fragment shorter than {{seconds}} s hidden",
+    "hiddenShort_other": "{{count}} fragments shorter than {{seconds}} s hidden"
+  },
+  "tracks": {
+    "number": "No.",
+    "start": "Start",
+    "end": "End",
+    "duration": "Length"
+  },
+  "errors": {
+    "not-audio": {
+      "title": "This file is not audio",
+      "help": "Choose a WAV, MP3 or M4A recording."
+    },
+    "unsupported-codec": {
+      "title": "This browser can't read this kind of audio",
+      "help": "Try Chrome, or convert the file to WAV or MP3."
+    },
+    "unsupported-format": {
+      "title": "This WAV uses a format that can't be read",
+      "help": "Export the recording as PCM WAV (16 or 24 bit) or MP3 and choose it again."
+    },
+    "no-data": {
+      "title": "The file has no audio",
+      "help": "Check that the recording was saved properly and choose it again."
+    },
+    "read-failed": {
+      "title": "The file couldn't be read",
+      "help": "If it's in a cloud folder or on an external drive, copy it to your computer and choose it again."
+    },
+    "unknown": {
+      "title": "The analysis stopped because of an error",
+      "help": "Analyze again. If it keeps happening, tell us via “Report a problem”."
+    }
   }
 }

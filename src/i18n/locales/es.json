@@ -19,5 +19,77 @@
   "source": {
     "choose": "Elegir archivo",
     "change": "Cambiar archivo"
+  },
+  "settings": {
+    "title": "Ajustes de corte",
+    "reset": "Volver a los valores por defecto",
+    "thresholdDb": {
+      "label": "Umbral de silencio",
+      "help": "Por debajo de este volumen se considera silencio. Súbelo si hay ruido de fondo entre canciones."
+    },
+    "minSilenceSec": {
+      "label": "Silencio mínimo",
+      "help": "Cuánto tiene que durar un silencio para cortar ahí."
+    },
+    "minTrackSec": {
+      "label": "Duración mínima de pista",
+      "help": "Los fragmentos más cortos se ocultan, pero puedes recuperarlos."
+    },
+    "unit": {
+      "db": "{{value}} dB",
+      "s": "{{value}} s"
+    },
+    "unitShort": {
+      "db": "dB",
+      "s": "s"
+    }
+  },
+  "analysis": {
+    "start": "Analizar ensayo",
+    "again": "Volver a analizar",
+    "running": "Analizando el ensayo…",
+    "estimating": "Calculando el tiempo restante…",
+    "remaining": "Quedan unos {{time}}",
+    "cancel": "Cancelar análisis",
+    "cancelled": "Análisis cancelado.",
+    "done_one": "Análisis terminado: 1 pista",
+    "done_other": "Análisis terminado: {{count}} pistas",
+    "doneHelp": "Ensayo de {{duration}}. Si cambias los ajustes de corte, las pistas se recalculan al momento.",
+    "noTracks": "No hay ninguna pista por encima del umbral",
+    "noTracksHelp": "Baja el umbral de silencio (por ejemplo a −40 dB) y vuelve a mirar.",
+    "hiddenShort_one": "1 fragmento de menos de {{seconds}} s oculto",
+    "hiddenShort_other": "{{count}} fragmentos de menos de {{seconds}} s ocultos"
+  },
+  "tracks": {
+    "number": "Nº",
+    "start": "Inicio",
+    "end": "Final",
+    "duration": "Duración"
+  },
+  "errors": {
+    "not-audio": {
+      "title": "Este archivo no es un audio",
+      "help": "Elige una grabación en WAV, MP3 o M4A."
+    },
+    "unsupported-codec": {
+      "title": "Este navegador no puede leer este tipo de audio",
+      "help": "Prueba con Chrome o convierte el archivo a WAV o MP3."
+    },
+    "unsupported-format": {
+      "title": "Este WAV usa un formato que no se puede leer",
+      "help": "Exporta la grabación como WAV PCM (16 o 24 bit) o MP3 y vuelve a elegirla."
+    },
+    "no-data": {
+      "title": "El archivo no tiene audio",
+      "help": "Comprueba que la grabación se guardó bien y vuelve a elegirla."
+    },
+    "read-failed": {
+      "title": "No se ha podido leer el archivo",
+      "help": "Si está en una carpeta en la nube o un disco externo, cópialo a tu ordenador y vuelve a elegirlo."
+    },
+    "unknown": {
+      "title": "El análisis se ha detenido por un error",
+      "help": "Vuelve a analizar. Si se repite, avísanos desde «Informa de un problema»."
+    }
   }
 }

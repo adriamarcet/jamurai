@@ -120,3 +120,81 @@ body {
 .source-chosen h2.ant-typography {
   margin: 0;
 }
+
+.workbench {
+  display: grid;
+  gap: 32px;
+  margin-top: 32px;
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.section-head h3.ant-typography {
+  margin: 0;
+}
+
+.cut-settings {
+  display: grid;
+  gap: 20px;
+  max-width: 760px;
+}
+
+.setting-row {
+  display: grid;
+  grid-template-columns: 1fr 120px;
+  grid-template-areas:
+    'label input'
+    'help help'
+    'slider slider';
+  align-items: center;
+  column-gap: 16px;
+}
+
+.setting-label {
+  grid-area: label;
+  font-weight: 600;
+}
+
+.setting-help {
+  grid-area: help;
+  font-size: 14px;
+}
+
+.setting-slider {
+  grid-area: slider;
+}
+
+.setting-input {
+  grid-area: input;
+  width: 100%;
+}
+
+.analysis-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.analysis-running {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  max-width: 760px;
+}
+
+.analysis-running .ant-progress {
+  width: 100%;
+}
+
+.analysis-result {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+}
