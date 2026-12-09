@@ -1,17 +1,119 @@
 <!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Separa las pistas de tu ensayo</title>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>JAMurai - Precision Audio Slicer</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/kelpui@1/css/kelp.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPMincho:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/inter-ui/3.19.3/inter.min.css">
-</head>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  </head>
+  <body data-color-mode="dark">
+    <div id="app" class="container">
+      <header class="main-header padding-top-large padding-bottom-medium">
+        <div class="logo">
+          <span class="logo-jam">JAM</span><span class="logo-urai">urai</span>
+        </div>
+        <button id="reset-btn" class="btn btn-outline" hidden>Reset</button>
+      </header>
 
-<body class="min-h-screen bg-gray-50 dark:bg-gray-900">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-</body>
+      <main class="content">
+        <!-- Landing / Upload Section -->
+        <section id="upload-section" class="section active">
+          <div class="hero">
+            <h1>Slice your sessions with <span class="accent">Samurai Precision</span>.</h1>
+            <p>A 100% private, browser-based audio slicer for rehearsal recordings.</p>
+          </div>
+
+          <div id="drop-zone" class="drop-zone padding-large border-dashed">
+            <div class="drop-zone-content">
+              <i data-lucide="upload-cloud" class="upload-icon margin-bottom-small"></i>
+              <h3 class="no-margin-top">Select or drop your audio file</h3>
+              <p class="drop-zone-formats text-muted margin-bottom-small">MP3, WAV, M4A, FLAC, OGG, AIFF, WMA, Opus</p>
+              <button class="btn btn-primary margin-bottom-small">Choose File</button>
+              <input type="file" id="file-input" hidden accept="audio/*" />
+            </div>
+            <div class="privacy-badge text-success weight-bold">
+              <i data-lucide="shield-check"></i>
+              <span>100% Client-side. Your audio never leaves your machine.</span>
+            </div>
+          </div>
+
+          <section id="faq-section" class="faq margin-top-xlarge padding-top-large border-top">
+            <h2 class="text-center margin-bottom-large">Frequently Asked Questions</h2>
+            <div class="row">
+              <div class="col-6 col-tablet-12 margin-bottom-medium">
+                <div class="faq-item">
+                  <h3 class="text-primary-color size-medium">Is it private?</h3>
+                  <p>Yes. We use <strong>FFmpeg.wasm</strong> to process your audio locally in your browser. No data is sent to a server.</p>
+                </div>
+              </div>
+              <div class="col-6 col-tablet-12 margin-bottom-medium">
+                <div class="faq-item">
+                  <h3 class="text-primary-color size-medium">What are the limits?</h3>
+                  <p>Since processing happens in your RAM, very large files (several GBs) might be slow or unstable depending on your device.</p>
+                </div>
+              </div>
+              <div class="col-6 col-tablet-12 margin-bottom-medium">
+                <div class="faq-item">
+                  <h3 class="text-primary-color size-medium">What does -20dB mean?</h3>
+                  <p>It's the volume threshold for silence detection. -20dB is a typical background noise level. -40dB is closer to total silence.</p>
+                </div>
+              </div>
+              <div class="col-6 col-tablet-12 margin-bottom-medium">
+                <div class="faq-item">
+                  <h3 class="text-primary-color size-medium">Will I get the same format?</h3>
+                  <p>Exports are WAV files generated from decoded audio, which keeps chunk durations sample-accurate after silence splitting.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <!-- Processing / Editor Section -->
+        <section id="editor-section" class="section">
+          <div id="processing-status" class="status-card">
+            <div class="spinner"></div>
+            <p id="status-text">Loading Audio Engine...</p>
+          </div>
+
+          <div id="controls" class="controls-panel hidden">
+            <div class="control-group">
+              <label for="threshold">Silence Threshold (dB)</label>
+              <div class="input-with-label">
+                <input type="range" id="threshold" min="-60" max="-20" step="5" value="-20" />
+                <span id="threshold-val">-20dB</span>
+              </div>
+            </div>
+            <div class="control-group">
+              <label for="min-duration">Min Silence Duration (ms)</label>
+              <div class="input-with-label">
+                <input type="range" id="min-duration" min="1000" max="10000" step="100" value="1000" />
+                <span id="duration-val">1000ms</span>
+              </div>
+            </div>
+            <button id="reprocess-btn" class="btn btn-primary">Detect Chunks</button>
+          </div>
+
+          <div id="chunks-container" class="chunks-list">
+            <!-- Chunks will be rendered here -->
+          </div>
+
+          <div id="export-panel" class="export-panel hidden">
+            <button id="download-all-btn" class="btn btn-success btn-large">
+              <i data-lucide="download"></i> Download All as ZIP
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <footer class="main-footer">
+        <p>&copy; 2024 JAMurai. Precision Tools for Musicians.</p>
+      </footer>
+    </div>
+    <script type="module" src="https://cdn.jsdelivr.net/npm/kelpui@1/js/kelp.js"></script>
+    <script type="module" src="/src/main.js"></script>
+  </body>
 </html>
