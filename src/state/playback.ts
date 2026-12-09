@@ -119,3 +119,14 @@ export function auditionEdge(trackId: string, edge: 'start' | 'end', delayMs = 0
   if (delayMs > 0) auditionTimer = setTimeout(go, delayMs);
   else go();
 }
+
+// Stop when the track that is sounding is removed (Quitar, undo of a split,
+// a join, a new analysis…): it would keep playing with no row to show it.
+// A track already in "Removed tracks" can still be played from there.
+useEditor.subscribe((next, prev) => {
+  const { trackId, playing } = usePlayback.getState();
+  if (!playing || !trackId || next.tracks === prev.tracks) return;
+  const now = next.tracks.find((t) => t.id === trackId);
+  const before = prev.tracks.find((t) => t.id === trackId);
+  if (!now || (now.removed && !before?.removed)) usePlayback.getState().pause();
+});
