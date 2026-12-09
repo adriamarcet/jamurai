@@ -443,3 +443,80 @@ body {
 .cut-settings-collapse {
   max-width: 760px;
 }
+
+/* Save tracks */
+.export {
+  display: grid;
+  gap: 16px;
+  padding-top: 24px;
+  border-top: 2px solid var(--ant-color-border);
+}
+
+.export-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.export-field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.export-field .ant-checkbox-wrapper {
+  margin-inline-start: 0;
+}
+
+.export-field .ant-select,
+.export-field .ant-picker {
+  width: 100%;
+}
+
+.export-label {
+  color: var(--ant-color-text-secondary);
+}
+
+.export-help {
+  font-size: 13px;
+}
+
+.export-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.export-info {
+  color: var(--ant-color-text-secondary);
+}
+
+.export-preview .ant-tree-title {
+  color: var(--ant-color-text);
+}
+
+.tooltip-list {
+  margin: 0;
+  padding-inline-start: 18px;
+}
+
+.export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.export-running {
+  display: grid;
+  gap: 4px;
+}
+
+@media (max-width: 720px) {
+  .export-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .export-actions .ant-btn {
+    flex: 1 1 100%;
+  }
+}
