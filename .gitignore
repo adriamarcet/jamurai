@@ -33,3 +33,8 @@ dist-ssr
 
 # Netlify
 .netlify 
+# Tests
+/test-results
+/playwright-report
+/coverage
+*.tsbuildinfo

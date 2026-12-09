@@ -1,0 +1,19 @@
+{
+  "app": {
+    "documentTitle": "Jamurai: cut long audio files into tracks",
+    "language": "Language",
+    "theme": {
+      "label": "Theme",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "kofi": "Support on Ko-fi",
+    "contact": "Report a problem",
+    "privacy": "Your audio never leaves this device."
+  },
+  "empty": {
+    "title": "Drop your rehearsal recording here",
+    "hint": "WAV, MP3 or M4A. Processed in your browser."
+  }
+}

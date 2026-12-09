@@ -1,0 +1,19 @@
+{
+  "app": {
+    "documentTitle": "Jamurai: corta audios largos en pistas",
+    "language": "Idioma",
+    "theme": {
+      "label": "Tema",
+      "system": "Sistema",
+      "light": "Claro",
+      "dark": "Oscuro"
+    },
+    "kofi": "Apoya en Ko-fi",
+    "contact": "Informa de un problema",
+    "privacy": "Tu audio no sale de este dispositivo."
+  },
+  "empty": {
+    "title": "Suelta aquí la grabación del ensayo",
+    "hint": "WAV, MP3 o M4A. Se procesa en tu navegador."
+  }
+}

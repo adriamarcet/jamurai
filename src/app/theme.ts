@@ -1,0 +1,59 @@
+import { theme as antdTheme, type ThemeConfig } from 'antd';
+
+/**
+ * Jamurai palette ("tape editing"). Custom canvas components read these
+ * through `useJamuraiColors` so the waveform follows the active theme.
+ */
+export const palette = {
+  light: {
+    bg: '#F4F5F2', // Leader
+    surface: '#FFFFFF',
+    text: '#1F2126', // Graphite
+    wave: '#6B3F2A', // Oxide
+    waveDim: '#C9BDB4',
+    primary: '#2B4FC4', // Splice blue
+    cut: '#F0B429', // Grease pencil
+    cue: '#D43D2A', // Cue red
+  },
+  dark: {
+    bg: '#1F2126',
+    surface: '#282B31',
+    text: '#ECEDEA',
+    wave: '#D8B79C',
+    waveDim: '#5A4C43',
+    primary: '#7D98F2',
+    cut: '#F0B429',
+    cue: '#F0604D',
+  },
+} as const;
+
+export type ColorScheme = keyof typeof palette;
+
+const FONT = "'Archivo Variable', system-ui, -apple-system, 'Segoe UI', sans-serif";
+
+export function buildTheme(scheme: ColorScheme): ThemeConfig {
+  const p = palette[scheme];
+  return {
+    algorithm: scheme === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
+    cssVar: { key: 'jamurai' },
+    token: {
+      colorPrimary: p.primary,
+      colorError: p.cue,
+      colorWarning: p.cut,
+      colorBgLayout: p.bg,
+      colorBgContainer: p.surface,
+      colorText: p.text,
+      fontFamily: FONT,
+      fontSize: 15,
+      borderRadius: 6,
+      borderRadiusSM: 4,
+      borderRadiusLG: 6,
+      boxShadow: 'none',
+      boxShadowSecondary: 'none',
+      motionDurationMid: '0.15s',
+    },
+    components: {
+      Layout: { headerBg: p.bg, bodyBg: p.bg, footerBg: p.bg, headerPadding: '0 24px' },
+    },
+  };
+}

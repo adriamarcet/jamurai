@@ -1,0 +1,45 @@
+import { Button, Segmented, Select } from 'antd';
+import { useTranslation } from 'react-i18next';
+import { SUPPORTED_LANGUAGES, toLanguage, type Language } from '../i18n';
+import { usePreferences, type ThemePreference } from '../state/preferences';
+import { KOFI_URL } from './links';
+
+const LANGUAGE_NAMES: Record<Language, string> = { es: 'Español', en: 'English' };
+
+export function AppHeader() {
+  const { t, i18n } = useTranslation();
+  const theme = usePreferences((s) => s.theme);
+  const setTheme = usePreferences((s) => s.setTheme);
+
+  return (
+    <header className="app-header">
+      <div className="brand">
+        <span className="brand-logo">Jamurai</span>
+        {/* The slogan is intentionally not translated. */}
+        <span className="brand-slogan">Cut long audio files into tracks</span>
+      </div>
+      <div className="header-tools">
+        <Select
+          aria-label={t('app.language')}
+          value={toLanguage(i18n.resolvedLanguage)}
+          onChange={(lng: Language) => void i18n.changeLanguage(lng)}
+          options={SUPPORTED_LANGUAGES.map((l) => ({ value: l, label: LANGUAGE_NAMES[l] }))}
+          variant="borderless"
+          popupMatchSelectWidth={false}
+        />
+        <Segmented<ThemePreference>
+          aria-label={t('app.theme.label')}
+          value={theme}
+          onChange={setTheme}
+          options={(['system', 'light', 'dark'] as const).map((v) => ({
+            value: v,
+            label: t(`app.theme.${v}`),
+          }))}
+        />
+        <Button type="link" href={KOFI_URL} target="_blank" rel="noopener noreferrer">
+          {t('app.kofi')}
+        </Button>
+      </div>
+    </header>
+  );
+}
