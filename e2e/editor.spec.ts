@@ -1,0 +1,111 @@
+import { expect, test, type Page } from '@playwright/test';
+import { wavBuffer } from './helpers';
+
+test.use({ locale: 'es-ES' });
+
+async function openRehearsal(page: Page) {
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'ensayo.wav',
+    mimeType: 'audio/wav',
+    // 3 songs and a 4 s fragment (hidden as short).
+    buffer: wavBuffer([[20, 0.8], [3, 0], [25, 0.8], [2, 0], [4, 0.8], [2, 0], [15, 0.8]]),
+  });
+  await page.getByRole('button', { name: 'Analizar ensayo' }).click();
+  await expect(page.getByRole('heading', { name: '3 pistas' })).toBeVisible();
+}
+
+const rows = (page: Page) => page.locator('article.track-row');
+
+test('renames on blur, marks favorites, tags and filters', async ({ page }) => {
+  await openRehearsal(page);
+  const name = rows(page).nth(1).getByLabel('Nombre de la pista');
+  await name.fill('Ruta 66');
+  await page.getByRole('heading', { name: '3 pistas' }).click(); // leave the field without Enter
+  await expect(rows(page).nth(1)).toHaveAttribute('aria-label', 'Ruta 66');
+
+  await rows(page).nth(1).getByRole('button', { name: 'Marcar como favorita' }).click();
+  await rows(page).nth(0).getByLabel('Canción', { exact: true }).fill('Intro');
+  await rows(page).nth(0).getByLabel('Canción', { exact: true }).press('Enter');
+
+  await page.getByText('Solo favoritas').click();
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page).first()).toHaveAttribute('aria-label', 'Ruta 66');
+  await page.getByText('Solo favoritas').click();
+  await expect(rows(page)).toHaveCount(3);
+});
+
+test('removes, restores, joins, splits and undoes', async ({ page }) => {
+  await openRehearsal(page);
+
+  // Remove the second track: numbers stay without gaps.
+  await rows(page).nth(1).getByRole('button', { name: 'Quitar' }).click();
+  await expect(rows(page)).toHaveCount(2);
+  await expect(page.locator('.track-num')).toHaveText(['01', '02']);
+  await page.getByRole('button', { name: 'Pistas eliminadas (2)' }).click();
+  await page.getByRole('button', { name: 'Restaurar' }).first().click();
+  await expect(rows(page)).toHaveCount(3);
+
+  // Restore the short fragment as well, then join it to the previous song.
+  await page.getByRole('button', { name: 'Restaurar' }).first().click();
+  await expect(rows(page)).toHaveCount(4);
+  await page.getByRole('button', { name: 'Unir con la siguiente' }).nth(1).click();
+  await expect(rows(page)).toHaveCount(3);
+  await expect(rows(page).nth(1).locator('.track-clock')).toHaveText('0:32');
+
+  // Undo the join with the keyboard, redo with the button.
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(rows(page)).toHaveCount(4);
+  await page.getByRole('button', { name: 'Rehacer' }).click();
+  await expect(rows(page)).toHaveCount(3);
+
+  // Split at the playhead: click in the middle of the waveform first.
+  const wave = rows(page).nth(1).locator('.track-wave-box');
+  const box = (await wave.boundingBox())!;
+  await wave.click({ position: { x: box.width / 2, y: box.height / 2 } });
+  await rows(page).nth(1).getByRole('button', { name: 'Partir aquí' }).click();
+  await expect(rows(page)).toHaveCount(4);
+
+  // Reset goes back to the automatic cuts.
+  await page.getByRole('button', { name: 'Resetear' }).click();
+  await page.locator('.ant-popconfirm').getByRole('button', { name: 'Resetear' }).click();
+  await expect(rows(page)).toHaveCount(3);
+});
+
+test('moves a handle with the mouse and the keyboard, beyond the original cut', async ({ page }) => {
+  await openRehearsal(page);
+  const row = rows(page).nth(1);
+  const start = row.getByRole('slider', { name: /Inicio de/ });
+  const before = Number(await start.getAttribute('aria-valuenow'));
+
+  await start.focus();
+  await expect(row.locator('.loupe')).toBeVisible();
+  await page.keyboard.press('Shift+ArrowLeft');
+  await page.keyboard.press('Shift+ArrowLeft');
+  await expect(start).toHaveAttribute('aria-valuenow', String(Math.round((before - 2) * 10) / 10));
+  await expect(row.getByRole('button', { name: 'Restablecer recorte' })).toBeEnabled();
+
+  const h = (await start.boundingBox())!;
+  await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(h.x + 60, h.y + h.height / 2, { steps: 5 });
+  await page.mouse.up();
+  expect(Number(await start.getAttribute('aria-valuenow'))).toBeGreaterThan(before - 2);
+
+  await row.getByRole('button', { name: 'Restablecer recorte' }).click();
+  await expect(start).toHaveAttribute('aria-valuenow', String(before));
+});
+
+test('plays one track at a time and moves with the keyboard', async ({ page }) => {
+  await openRehearsal(page);
+  await rows(page).nth(0).getByRole('button', { name: /^Escuchar/ }).click();
+  await expect(rows(page).nth(0).getByText('sonando')).toBeVisible();
+  await expect(rows(page).nth(0).locator('.track-clock')).not.toHaveText(/^0:00 \//, { timeout: 15_000 });
+
+  await page.keyboard.press('ArrowDown');
+  await expect(rows(page).nth(1).getByText('sonando')).toBeVisible();
+  await expect(rows(page).nth(0).getByText('sonando')).toHaveCount(0);
+
+  await page.keyboard.press(' ');
+  await expect(rows(page).nth(1).getByText('en pausa')).toBeVisible();
+});

@@ -33,7 +33,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
   return (
     <ConfigProvider theme={theme} locale={lang === 'es' ? esES : enUS}>
-      <AntApp>{children}</AntApp>
+      {/* The `jamurai` class exposes antd's CSS variables (--ant-color-*) to our own components. */}
+      <AntApp className="jamurai">{children}</AntApp>
     </ConfigProvider>
   );
 }

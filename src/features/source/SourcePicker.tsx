@@ -1,13 +1,14 @@
 import { Button, Typography, Upload } from 'antd';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ACCEPTED_AUDIO, stripExtension } from '../../lib/fileName';
 import { formatBytes } from '../../lib/format';
+import { useSession } from '../../state/session';
 import { TapeLine } from './TapeLine';
 
 export function SourcePicker() {
   const { t, i18n } = useTranslation();
-  const [file, setFile] = useState<File | null>(null);
+  const file = useSession((s) => s.file);
+  const setFile = useSession((s) => s.setFile);
 
   const pick = (f: File) => {
     setFile(f);
