@@ -68,6 +68,13 @@ export function buildTheme(scheme: ColorScheme): ThemeConfig {
     },
     components: {
       Layout: { headerBg: p.bg, bodyBg: p.bg, footerBg: p.bg, headerPadding: '0 24px' },
+      // Tooltips are inverted: Graphite with white text in light, Leader with
+      // Graphite text in dark. The global colorTextLightSolid is dark in the
+      // dark theme (for primary buttons), so it must not reach tooltips.
+      Tooltip: {
+        colorBgSpotlight: scheme === 'dark' ? palette.light.bg : palette.light.text,
+        colorTextLightSolid: scheme === 'dark' ? palette.dark.bg : '#FFFFFF',
+      },
     },
   };
 }

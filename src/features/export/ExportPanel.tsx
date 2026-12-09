@@ -130,6 +130,7 @@ export function ExportPanel() {
               {t('export.normalize')}
             </Checkbox>
             <Tooltip
+              trigger={['hover', 'focus']}
               title={
                 <ul className="tooltip-list">
                   {(
@@ -214,7 +215,7 @@ export function ExportPanel() {
           <Button type="primary" size="large" disabled={!plan.length} onClick={() => void save('zip')}>
             {t('export.saveZip')}
           </Button>
-          <Tooltip title={t('sessions.downloadHelp')}>
+          <Tooltip trigger={['hover', 'focus']} title={t('sessions.downloadHelp')}>
             <Button size="large" type="text" onClick={downloadProject}>
               {t('sessions.download')}
             </Button>

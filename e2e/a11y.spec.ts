@@ -38,6 +38,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.locator('.export .ant-collapse-header').click();
       await page.waitForTimeout(600); // let the panels finish opening (fade-in)
       expect(await audit(page)).toEqual([]);
+
+      // Tooltips (the normalize help used to be grey on grey in dark).
+      await page.locator('.export-info').focus();
+      const tip = page.locator('.ant-tooltip:visible');
+      await expect(tip).toContainText('Iguala el volumen');
+      expect(await audit(page)).toEqual([]);
     });
   });
 }
