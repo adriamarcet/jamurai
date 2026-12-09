@@ -38,6 +38,10 @@ export function buildTheme(scheme: ColorScheme): ThemeConfig {
     cssVar: { key: 'jamurai' },
     token: {
       colorPrimary: p.primary,
+      colorLink: p.primary,
+      colorInfo: p.primary,
+      // Text on solid primary buttons: dark on the light blue of the dark theme (AA).
+      colorTextLightSolid: scheme === 'dark' ? p.bg : '#FFFFFF',
       colorError: p.cue,
       colorWarning: p.cut,
       colorBgLayout: p.bg,

@@ -2,6 +2,7 @@ import { Layout, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { AppHeader } from './app/AppHeader';
 import { ISSUES_URL, KOFI_URL } from './app/links';
+import { SourcePicker } from './features/source/SourcePicker';
 
 export function App() {
   const { t } = useTranslation();
@@ -9,12 +10,7 @@ export function App() {
     <Layout className="app">
       <AppHeader />
       <Layout.Content className="app-main">
-        <section className="empty-state" aria-labelledby="empty-title">
-          <Typography.Title level={2} id="empty-title">
-            {t('empty.title')}
-          </Typography.Title>
-          <Typography.Paragraph type="secondary">{t('empty.hint')}</Typography.Paragraph>
-        </section>
+        <SourcePicker />
       </Layout.Content>
       <Layout.Footer className="app-footer">
         <Typography.Text type="secondary">{t('app.privacy')}</Typography.Text>

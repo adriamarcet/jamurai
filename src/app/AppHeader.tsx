@@ -1,4 +1,4 @@
-import { Button, Segmented, Select } from 'antd';
+import { Segmented, Select, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { SUPPORTED_LANGUAGES, toLanguage, type Language } from '../i18n';
 import { usePreferences, type ThemePreference } from '../state/preferences';
@@ -36,9 +36,14 @@ export function AppHeader() {
             label: t(`app.theme.${v}`),
           }))}
         />
-        <Button type="link" href={KOFI_URL} target="_blank" rel="noopener noreferrer">
+        <Typography.Link
+          className="header-kofi"
+          href={KOFI_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           {t('app.kofi')}
-        </Button>
+        </Typography.Link>
       </div>
     </header>
   );

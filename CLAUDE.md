@@ -1,103 +1,68 @@
-# Jamurai — funcionalidades (source of truth)
+# Jamurai: funcionalidades (fuente de verdad)
 
-Web app para subir una grabación larga (p. ej. un ensayo) y dividirla en pistas cortando por los silencios.
-Este documento describe **lo que la app hace hoy** (rama `main`, desplegada en https://jamurai.netlify.app).
-Cualquier cambio de código debe mantener estas funcionalidades salvo que se decida cambiarlas explícitamente; si se cambian, actualiza este archivo en el mismo commit.
+Web app gratuita, sin backend, para músicos: subes la grabación larga de un ensayo y la app la divide en pistas cortando por los silencios. Todo el audio se procesa en el dispositivo; nunca se sube nada.
 
-Las secciones marcadas **[Comportamiento actual]** describen cosas que hace el código tal cual, aunque parezcan bugs. No las "arregles" sin decidirlo antes.
+Este documento describe **lo que hace la app en esta rama**. Lo que falta por construir está en [`docs/design-features.md`](docs/design-features.md) (design doc, fuente de verdad de lo que hay que construir) y el plan en [`docs/PLAN.md`](docs/PLAN.md). Cada PR actualiza este archivo: sustituye el comportamiento antiguo por el nuevo.
+
+> Estado: **reescritura en curso, fase 0 (base)**. Todavía no analiza ni corta audio. La versión anterior (React + Tailwind) se ha retirado de esta rama.
 
 ## Stack y ejecución
 
-- React 18 + TypeScript + Vite 5 + Tailwind CSS. Todo ocurre en el navegador: no hay backend ni se sube nada a ningún servidor.
-- Dependencias clave: `jszip` (ZIP), `file-saver` (descarga del ZIP). Audio con Web Audio API (`AudioContext` / `webkitAudioContext`).
-- `npm run dev` (puerto 5173), `npm run build` → `dist/`. Deploy en Netlify (`netlify.toml`: Node 18, redirect SPA `/* → /index.html`, cabeceras de seguridad y CSP).
-- Sin tests.
+- React 19 + TypeScript 6 (strict, `noUncheckedIndexedAccess`) + Vite 8.
+  - TypeScript 7 todavía no es compatible con `typescript-eslint`; se sube cuando lo sea.
+- Ant Design 6 como sistema de componentes, personalizado vía `ConfigProvider` (`src/app/theme.ts`). Sin Tailwind.
+- i18n con `react-i18next`: español e inglés. Textos en `src/i18n/locales/{es,en}.json`; ningún texto de interfaz va en el código.
+- Estado con `zustand` (preferencias persistidas en `localStorage` con la clave `jamurai.preferences`).
+- Fuente Archivo variable servida desde la app (`@fontsource-variable/archivo`), sin Google Fonts.
+- Node 24 LTS (`.nvmrc`). `npm run dev` (puerto 5173), `npm run build` → `dist/`.
+- Deploy en Netlify (`netlify.toml`): Node 24, redirect SPA, cabeceras de seguridad y CSP sin hosts de terceros (`'wasm-unsafe-eval'` y `worker-src blob:` preparados para los workers y el codificador MP3).
+
+## Tests y CI
+
+- `npm test`: Vitest (jsdom) para unitarios y componentes (`src/**/*.test.ts(x)`).
+- `npm run e2e`: Playwright en Chromium y Firefox (`e2e/`), contra el build de producción.
+- `npm run lint`, `npm run typecheck`.
+- GitHub Actions (`.github/workflows/ci.yml`) en cada PR y push a `main`: lint, tipos, unitarios, build y e2e en los dos navegadores.
 
 ## Mapa de archivos
 
 | Archivo | Qué contiene |
 |---|---|
-| `src/App.tsx` | Layout, zona de subida, panel de configuración, estado de proceso, cabecera de resultados, descarga ZIP, reset |
-| `src/hooks/useAudioProcessor.ts` | Decodificar, detectar silencios, cortar, generar pistas, mensajes de estado, quitar pista, limpiar |
-| `src/utils/audioUtils.ts` | `detectSilences` y `exportBufferToWav` (WAV PCM 16-bit) |
-| `src/components/AudioTrack.tsx` | Tarjeta de cada pista: nombre editable, botones, forma de onda, reproductor |
-| `src/components/AudioVisualizer.tsx` | Forma de onda en `<canvas>` con cabezal de reproducción y clic para saltar |
-| `src/types/index.ts` | Tipos `AudioTrack`, `AudioProcessingConfig`, `ProcessingStatus`, `StatusMessage` |
+| `src/main.tsx` | Arranque: fuente, i18n, estilos globales, providers |
+| `src/App.tsx` | Layout: cabecera, contenido, pie |
+| `src/app/theme.ts` | Paleta "edición de cinta" y tema de antd para claro/oscuro |
+| `src/app/AppProviders.tsx` | `ConfigProvider` con tema y locale de antd; sincroniza `lang`, `data-theme` y título del documento |
+| `src/app/AppHeader.tsx` | Logo, eslogan, selector de idioma, selector de tema, Ko-fi |
+| `src/app/useJamuraiColors.ts` | Colores del tema para los componentes canvas propios |
+| `src/features/source/SourcePicker.tsx` | Zona para soltar o elegir el audio |
+| `src/lib/fileName.ts` | `stripExtension` y tipos de archivo aceptados |
+| `src/i18n/` | Configuración de idiomas y traducciones |
+| `src/state/preferences.ts` | Preferencia de tema |
 
-## 1. Cabecera y layout
+## 1. Cabecera y pie
 
-1. Logo de texto **"Jamurai"** (fuente BIZ UDPMincho de Google Fonts) con líneas degradadas arriba y abajo.
-2. Titular: "Cut your long audio tracks ~~with~~ by **Silence**" ("with" tachado, "Silence" en azul).
-3. Pie: "Desarrollado con ❤️ para músicos".
-4. Tema claro/oscuro automático según la preferencia del sistema (`darkMode: 'media'`); no hay selector manual.
-5. Diseño responsive: en móvil la zona de subida y la configuración van apiladas; en escritorio, en dos columnas.
+1. Logo de texto **"Jamurai"** (Archivo, anchura 125 %) con el eslogan **"Cut long audio files into tracks"**, que no se traduce.
+2. Selector de idioma (Español / English).
+3. Selector de tema: Sistema (por defecto, sigue `prefers-color-scheme`), Claro u Oscuro. Se recuerda entre visitas.
+4. Enlace **"Apoya en Ko-fi"** (https://ko-fi.com/jamurai, pestaña nueva) siempre visible en cabecera y pie. No hay otros medios de donación.
+5. Pie: "Tu audio no sale de este dispositivo.", Ko-fi y "Informa de un problema" (GitHub Issues del repo).
 
-## 2. Subida de archivo
+## 2. Idioma
 
-1. Zona de arrastrar y soltar con borde discontinuo; el borde se pone azul al pasar un archivo por encima.
-2. Clic en la zona abre el selector de archivos (`accept="audio/*"`).
-3. Al soltar, solo se acepta si el MIME empieza por `audio/`; si no, se ignora sin aviso.
-4. Estado vacío: icono + "Arrastra tu archivo de audio aquí" + texto explicativo.
-5. Con archivo elegido: check verde, nombre del archivo sin extensión y "Archivo seleccionado correctamente".
-   - **[Comportamiento actual]** el nombre se corta en el primer punto (`name.split('.')[0]`): `ensayo.12.dic.mp3` → `ensayo`.
-6. Elegir archivo **no** procesa nada: hay que pulsar "Procesar Audio".
+1. Primera visita: español si el navegador está en cualquier variante de español; si no, inglés.
+2. La elección manual se guarda en `localStorage` (`jamurai.language`) y gana a la del navegador.
+3. El locale de antd y de `dayjs`, el atributo `lang` del documento y el título de la pestaña siguen al idioma.
 
-## 3. Configuración
+## 3. Elegir audio
 
-1. **Umbral de silencio**: slider de −60 dB a −20 dB, paso 5, por defecto **−20 dB**. Se muestra el valor ("-20 dB").
-2. **Duración mínima de silencio**: campo numérico en ms, por defecto **1000**, min 1000, max 10000, paso 100. Ayuda: "Milisegundos (1000 ms = 1 segundo)".
-   - **[Comportamiento actual]** min/max solo limitan las flechas; si se escribe a mano no se valida (un campo vacío da `NaN`).
-3. Los botones **"Procesar Audio"** (azul) y **"Apóyanos en Ko-fi"** (rojo coral, enlace a https://ko-fi.com/jamurai en pestaña nueva) solo aparecen cuando hay un archivo elegido.
-4. Si se pulsa Procesar sin archivo: `alert('Por favor, selecciona un archivo de audio.')`.
+1. Estado vacío: zona de arrastrar y soltar con una cinta plana dibujada, "Suelta aquí la grabación del ensayo" y el botón "Elegir archivo".
+2. Acepta WAV/BWF/RF64, MP3, M4A/MP4 y AAC (`accept`), sin subir nada.
+3. Con archivo elegido se muestra su nombre **sin la extensión** (solo se quita la última: `ensayo.12.dic.mp3` → `ensayo.12.dic`), su tamaño y "Cambiar archivo".
+4. Todavía no hay análisis: llega en la fase 1.
 
-## 4. Procesado (algoritmo de corte)
+## 4. Aspecto y accesibilidad
 
-1. Se lee el archivo entero en memoria y se decodifica con `decodeAudioData` (todo en RAM del navegador).
-2. Detección de silencio **muestra a muestra sobre el canal 0** (izquierdo):
-   - umbral lineal = `10^(dB/20)`; una muestra es "silencio" si `|x| < umbral`.
-   - un tramo cuenta como silencio si dura ≥ la duración mínima.
-   - también cuenta un silencio al final del archivo.
-3. Puntos de corte = inicio del archivo + **el final** de cada silencio + final del archivo.
-   - **[Comportamiento actual]** el silencio queda al final de la pista anterior; no se recorta.
-4. Se descartan los fragmentos de **menos de 5 segundos**.
-5. Cada pista conserva todos los canales y el sample rate original, y se exporta como **WAV PCM 16-bit** (`audio/wav`) con una URL `blob:`.
-6. Al volver a procesar, se borran las pistas anteriores de la lista.
-7. Durante el proceso el botón pasa a "Procesando..." con spinner y queda desactivado.
-
-## 5. Estado del proceso
-
-1. Mientras procesa se ve una tarjeta con spinner, un porcentaje y el mensaje actual (`aria-live="polite"`).
-2. Debajo, el historial de mensajes anteriores en orden inverso y cada vez más transparentes.
-3. Mensajes: "Decodificando audio...", "Analizando silencios...", "Determinando puntos de corte...", "Extrayendo canciones...", "Preparando pista N de M...", y mensajes motivacionales al azar (🎵 🔍 ✨ 🎸 🎼).
-4. Al terminar: "¡Listo! Se han extraído N pistas." (tras una pausa de 500 ms). Si falla: "Error al procesar el audio".
-   - **[Comportamiento actual]** la tarjeta solo se ve mientras procesa, así que el mensaje final y el de error no llegan a verse.
-   - **[Comportamiento actual]** el porcentaje se calcula como `tracks.length / (tracks.length + 1)` y las pistas solo se publican al final, así que muestra siempre 0%.
-
-## 6. Lista de resultados
-
-1. Cabecera **"Jamurai cuts: N"** con el número de pistas actuales.
-2. La cabecera se queda fija arriba al hacer scroll (con sombra y fondo translúcido), con un hueco para que el contenido no salte.
-3. **Descargar Todas** (verde): genera `SplitterJams_<nombre>.zip` con todas las pistas como `<nombre de la pista>.wav`. Si no hay pistas, alert; si falla, alert "Error al descargar las canciones. Inténtalo de nuevo.".
-4. **Resetear** (gris): vacía el selector de archivo, el nombre, las pistas y el estado, y libera las URLs `blob:`.
-
-## 7. Tarjeta de cada pista
-
-1. Número en un círculo (`index + 1`).
-   - **[Comportamiento actual]** el número es la posición del fragmento antes de descartar los de < 5 s y no se renumera al quitar pistas, así que puede haber huecos (1, 3, 4…).
-2. Nombre por defecto `<nombre original>_cut<N>`.
-3. **Editar** (lápiz): convierte el nombre en un campo de texto. **Enter** guarda el nombre (se usa en la descarga individual y en el ZIP).
-   - **[Comportamiento actual]** si sales del campo sin pulsar Enter (blur), el nombre nuevo se ve en la tarjeta y se usa en la descarga individual, pero **no** en el ZIP.
-4. **10s**: avanza 10 segundos. Solo está activo mientras la pista suena.
-5. **Descargar** (verde): descarga esa pista como `<nombre>.wav`.
-6. **Quitar** (rojo): saca la pista de la lista (sin confirmación). Si no quedan pistas, la lista desaparece.
-7. **Forma de onda**: canvas a todo el ancho, 100 px de alto, onda verde (`rgb(0,255,127)`) sobre azul (`rgb(25,75,125)`), normalizada al pico de la pista; se redibuja al cambiar el ancho de la ventana. Muestra "Loading waveform..." mientras carga y "No waveform data" si falla.
-8. **Cabezal rojo** en la forma de onda que sigue la reproducción; **clic en la onda** salta a ese punto.
-9. Reproductor nativo `<audio controls>` (play/pausa, barra de progreso, tiempo actual / total, volumen).
-10. Solo suena una pista a la vez: al dar play en una se pausan las demás.
-
-## 8. Límites conocidos
-
-- Los ensayos largos (1–2 h) se decodifican enteros en memoria y se duplican al cortar; puede ser lento o fallar en el navegador.
-- La detección no usa ventanas ni RMS: un solo pico por encima del umbral rompe un silencio, y solo se mira el canal izquierdo.
-- No hay ajuste manual de los puntos de corte, ni unir o partir pistas.
-- No se liberan las URLs `blob:` al quitar una pista ni al reprocesar (solo con Resetear).
+1. Paleta: Leader `#F4F5F2`, Graphite `#1F2126`, Oxide `#6B3F2A` / `#D8B79C` (onda), Splice blue `#2B4FC4` / `#7D98F2` (primario), Grease pencil `#F0B429` (cortes y handles), Cue red `#D43D2A` / `#F0604D` (cabezal y borrar).
+2. Sin sombras, radios de 4–6 px, cifras tabulares en toda la app.
+3. Foco visible con el color primario. Con `prefers-reduced-motion` se anulan animaciones y transiciones.
+4. Responsive hasta 360 px.

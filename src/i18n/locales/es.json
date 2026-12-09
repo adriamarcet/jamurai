@@ -14,6 +14,10 @@
   },
   "empty": {
     "title": "Suelta aquí la grabación del ensayo",
-    "hint": "WAV, MP3 o M4A. Se procesa en tu navegador."
+    "hint": "WAV, MP3 o M4A de hasta 2 horas. Se procesa en tu navegador."
+  },
+  "source": {
+    "choose": "Elegir archivo",
+    "change": "Cambiar archivo"
   }
 }
