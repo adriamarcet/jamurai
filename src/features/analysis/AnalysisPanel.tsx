@@ -5,6 +5,7 @@ import { useEditor } from '../../state/editor';
 import { useSession } from '../../state/session';
 import { visible } from '../../state/tracks';
 import { Editor } from '../editor/Editor';
+import { ExportPanel } from '../export/ExportPanel';
 
 function Result() {
   const { t } = useTranslation();
@@ -27,6 +28,7 @@ function Result() {
         }
       />
       <Editor />
+      {count > 0 && <ExportPanel />}
     </>
   );
 }

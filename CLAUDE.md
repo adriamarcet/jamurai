@@ -4,7 +4,7 @@ Web app gratuita, sin backend, para músicos: subes la grabación larga de un en
 
 Este documento describe **lo que hace la app en esta rama**. Lo que falta por construir está en [`docs/design-features.md`](docs/design-features.md) (design doc, fuente de verdad de lo que hay que construir) y el plan en [`docs/PLAN.md`](docs/PLAN.md). Cada PR actualiza este archivo: sustituye el comportamiento antiguo por el nuevo.
 
-> Estado: **reescritura en curso, fase 2 (revisión y edición)**. Analiza el ensayo, y las pistas se escuchan y se editan; todavía no se pueden guardar (fase 3). Las fases se integran en la rama `next`, que pasa a `main` (producción) al terminar la fase 3.
+> Estado: **reescritura en curso, fase 3 (exportación)**. Analiza el ensayo, las pistas se escuchan, se editan y se guardan en WAV o MP3. La sesión todavía no se recuerda al recargar (fase 4). Las fases se integran en la rama `next`, que pasa a `main` (producción) al terminar la fase 3.
 
 ## Stack y ejecución
 
@@ -12,8 +12,9 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
   - TypeScript 7 todavía no es compatible con `typescript-eslint`; se sube cuando lo sea.
 - Ant Design 6 como sistema de componentes, personalizado vía `ConfigProvider` (`src/app/theme.ts`). Sin Tailwind.
 - i18n con `react-i18next`: español e inglés. Textos en `src/i18n/locales/{es,en}.json`; ningún texto de interfaz va en el código.
-- Estado con `zustand`: preferencias (`jamurai.preferences`), ajustes de corte (`jamurai.cut-settings`) y repertorio de tags (`jamurai.repertoire`) persistidos en `localStorage`. La edición de pistas vive en memoria (se persiste en la fase 4).
+- Estado con `zustand`: preferencias (`jamurai.preferences`), ajustes de corte (`jamurai.cut-settings`), repertorio de tags (`jamurai.repertoire`) y opciones de guardado (`jamurai.export`) persistidos en `localStorage`. La edición de pistas vive en memoria (se persiste en la fase 4).
 - Audio: lector WAV propio por bloques y `mediabunny` (MPL-2.0) para demultiplexar y decodificar MP3/M4A/AAC por trozos con WebCodecs, todo dentro de un Web Worker.
+- Exportación: `client-zip` (MIT) para el ZIP en streaming y `mediabunny` con `@mediabunny/mp3-encoder` (LAME en WebAssembly, LGPL) para el MP3 cuando el navegador no trae codificador propio. Se carga solo al guardar en MP3.
 - Fuente Archivo variable servida desde la app (`@fontsource-variable/archivo`), sin Google Fonts.
 - Node 24 LTS (`.nvmrc`). `npm run dev` (puerto 5173), `npm run build` → `dist/`.
 - Deploy en Netlify (`netlify.toml`): Node 24, redirect SPA, cabeceras de seguridad y CSP sin hosts de terceros (`'wasm-unsafe-eval'` y `worker-src blob:` preparados para los workers y el codificador MP3).
@@ -53,6 +54,12 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 | `src/audio/player.ts` | Reproductor propio: Web Audio por trozos de 4 s, con fundidos |
 | `src/features/editor/` | Onda general, lista de pistas, onda con handles y lupa, eliminadas, atajos y sincronización con el análisis |
 | `src/features/analysis/` | Panel de ajustes de corte y panel de análisis/resultado |
+| `src/export/naming.ts` | Plantillas de nombre, subcarpetas por tag, sufijos de repetidos, árbol de vista previa |
+| `src/export/loudness.ts` | Medidor de loudness BS.1770 (LUFS integrado) y pico; ganancia de normalización |
+| `src/export/render.ts` | Pista con ganancia y fundidos; WAV a calidad original y MP3 en streaming |
+| `src/export/export.worker.ts`, `exportClient.ts`, `exportProtocol.ts` | Worker de guardado: ZIP o carpeta, progreso, cancelar, destino (archivo elegido, OPFS o memoria) |
+| `src/state/exporter.ts` | Opciones de guardado recordadas y estado del guardado |
+| `src/features/export/ExportPanel.tsx` | Panel "Guardar pistas" |
 | `src/i18n/` | Configuración de idiomas y traducciones |
 | `src/state/preferences.ts` | Preferencia de tema |
 
@@ -108,7 +115,7 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 
 1. **Onda general** del ensayo completo, fija arriba al hacer scroll: cortes como diagonales amarillas, número de cada pista debajo, pista activa resaltada en azul y cabezal rojo. Clic → activa la pista de ese punto (o la más cercana), pone el cabezal ahí y la lleva a la vista (si suena, sigue sonando desde ahí).
 2. **Fila de cada pista**: número (01, 02… sin huecos, solo pistas no eliminadas), nombre, estrella de favorita, tag (canción), onda propia, botón escuchar/pausar, tiempo y acciones.
-   - Nombre: campo que se guarda con Enter **y al salir del campo**; Esc deshace lo escrito. Vacío = nombre por defecto (el tag, o "Pista NN").
+   - Nombre: campo que se guarda con Enter **y al salir del campo**; Esc deshace lo escrito. Vacío = nombre por defecto (el tag, o "Pista NN"). El nombre se usa al guardar.
    - Tag: uno por pista, con sugerencias del repertorio recordado; se guarda al elegir, con Enter o al salir. Los tags nuevos se recuerdan para próximos ensayos.
    - Tiempo: "duración al guardar" (de handle a handle) o, si es la pista del cabezal, "posición / duración" con "sonando" o "en pausa".
 3. **Onda de la pista** con el tramo entre handles en color y el resto atenuado; se ve audio vecino a los lados (≥ 5 s) para poder ampliar. El corte original se marca con una línea discontinua si los handles se han movido. Clic en la onda → cabezal ahí.
@@ -121,7 +128,22 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 10. **Reproducción**: reproductor propio (Web Audio), una sola pista a la vez, siempre de handle a handle. Se decodifica por trozos de 4 s en un worker, nunca la pista entera. No hay URLs `blob:` de audio, así que no hay nada que liberar al quitar pistas o reanalizar.
 11. **Atajos** (fuera de campos de texto y handles): Espacio escuchar/pausar, ←/→ ±5 s, ↑/↓ pista anterior/siguiente (si suena, pasa a sonar la nueva; el foco va a su botón de escuchar).
 
-## 8. Aspecto y accesibilidad
+## 8. Guardar pistas
+
+1. Panel "Guardar pistas" debajo de la lista, con el resumen (N pistas, duración total, tamaño aproximado). Solo guarda las pistas no eliminadas, de handle a handle, con sus fundidos.
+2. **Formato**: WAV a la calidad original (mismos bits, coma flotante y frecuencia que el WAV de origen; 16 bit si el origen es comprimido) o MP3 a 128, 192 o 320 kbps (por defecto 320). El MP3 es CBR, mono o estéreo (más de 2 canales se mezclan a estéreo) y a 48 kHz como mucho (96/88,2/192 kHz se reducen a la mitad o la cuarta parte).
+3. **Normalizar volumen**: por defecto activada en MP3 y desactivada en WAV (se recuerda para cada formato). Mide el loudness integrado de cada pista (BS.1770, puertas de −70 LUFS y −10 LU) y la lleva a **−16 LUFS** sin que el pico pase de **−1 dB**; si no cabe, la pista queda más baja. Sin limitador. Tooltip con la explicación en puntos cortos.
+4. **Solo favoritas** (desactivado si no hay ninguna) y **Una carpeta por canción** (las pistas sin tag van a "Sin canción").
+5. **Fecha del ensayo**: la del chunk `bext` del WAV si existe, si no la fecha de modificación del archivo; editable (no se recuerda).
+6. **Nombres de archivo**: tres plantillas, mostradas con el nombre real de la primera pista. Por defecto `AAAA-MM-DD - NN - Título FAVORITA.ext`; también `NN - Título` y `Título`. Título = tag y nombre escrito ("Ruta 66 - toma lenta"); solo uno si falta el otro o son iguales; "Pista NN" si no hay ninguno. NN es la posición en el ensayo (se mantiene al guardar solo favoritas). Se quitan los caracteres que dan problemas en Windows/macOS/Linux y los repetidos reciben " (2)", " (3)"…
+7. **Vista previa** plegable con el árbol de archivos del ZIP.
+8. **Guardar ZIP** (`Jamurai_AAAA-MM-DD.zip`, sin comprimir porque el audio no gana nada): se escribe en disco mientras se genera, nunca entero en memoria.
+   - Chrome/Edge: diálogo "Guardar como" y escritura directa en el archivo elegido.
+   - Firefox/Safari: se escribe en el almacenamiento privado del navegador (OPFS) y luego se descarga. Los temporales de más de una hora se borran al guardar de nuevo.
+9. **Guardar en una carpeta** (solo donde existe `showDirectoryPicker`, Chrome/Edge): crea dentro una carpeta `Jamurai_AAAA-MM-DD` con los archivos sueltos.
+10. Todo se hace en un Web Worker, decodificando el original de una pasada por pista (sin saltos, así que sin clics en MP3/AAC). Progreso con el archivo en curso y tiempo restante, y **Cancelar guardado**, que borra lo escrito a medias. Al terminar: "N pistas guardadas en …".
+
+## 9. Aspecto y accesibilidad
 
 1. Paleta: Leader `#F4F5F2`, Graphite `#1F2126`, Oxide `#6B3F2A` / `#D8B79C` (onda), Splice blue `#2B4FC4` / `#7D98F2` (primario), Grease pencil `#F0B429` (cortes y handles), Cue red `#D43D2A` / `#F0604D` (cabezal y borrar).
 2. Sin sombras, radios de 4–6 px, cifras tabulares en toda la app.

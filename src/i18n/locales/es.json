@@ -130,5 +130,51 @@
   },
   "common": {
     "cancel": "Cancelar"
+  },
+  "export": {
+    "title": "Guardar pistas",
+    "summary_one": "{{count}} pista, {{duration}}, unos {{size}}",
+    "summary_other": "{{count}} pistas, {{duration}} en total, unos {{size}}",
+    "format": "Formato",
+    "wav": "WAV",
+    "bitrate": "Calidad del MP3",
+    "wavHelp": "Calidad original: {{bits}}, {{rate}} kHz.",
+    "float": "coma flotante",
+    "normalize": "Normalizar volumen",
+    "normalizeWhat": "Qué hace normalizar",
+    "normalizeHelp": [
+      "Iguala el volumen de todas las pistas.",
+      "Útil en MP3 para escuchar y compartir.",
+      "En WAV, mejor sin normalizar si vas a mezclar o archivar: conserva el audio tal cual.",
+      "Una canción suave sonará tan fuerte como una cañera.",
+      "Nunca distorsiona: no pasa de −1 dB de pico."
+    ],
+    "favoritesOnly": "Solo favoritas",
+    "folderPerTag": "Una carpeta por canción",
+    "date": "Fecha del ensayo",
+    "names": "Nombres de archivo",
+    "template": {
+      "date-number-title": "Fecha - Nº - Título",
+      "number-title": "Nº - Título",
+      "title": "Título"
+    },
+    "preview": "Vista previa: {{name}}",
+    "nothing": "No hay pistas que guardar.",
+    "saveZip": "Guardar ZIP",
+    "saveFolder": "Guardar en una carpeta",
+    "running": "Guardando {{path}}",
+    "runningLabel": "Progreso del guardado",
+    "cancel": "Cancelar guardado",
+    "cancelled": "Guardado cancelado. No se ha quedado ningún archivo a medias.",
+    "doneZip_one": "{{count}} pista guardada en {{name}}",
+    "doneZip_other": "{{count}} pistas guardadas en {{name}}",
+    "doneZipHelp": "Si el navegador te pregunta, acepta la descarga.",
+    "doneFolder_one": "{{count}} pista guardada en la carpeta {{name}}",
+    "doneFolder_other": "{{count}} pistas guardadas en la carpeta {{name}}",
+    "error": "No se han podido guardar las pistas",
+    "errorHelp": "Comprueba que hay espacio en el disco y vuelve a probar. Detalle: {{message}}",
+    "favoriteWord": "FAVORITA",
+    "trackWord": "Pista",
+    "noTagFolder": "Sin canción"
   }
 }

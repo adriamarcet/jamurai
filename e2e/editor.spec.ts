@@ -28,10 +28,10 @@ test('renames on blur, marks favorites, tags and filters', async ({ page }) => {
   await rows(page).nth(0).getByLabel('Canción', { exact: true }).fill('Intro');
   await rows(page).nth(0).getByLabel('Canción', { exact: true }).press('Enter');
 
-  await page.getByText('Solo favoritas').click();
+  await page.locator('.editor').getByText('Solo favoritas').click();
   await expect(rows(page)).toHaveCount(1);
   await expect(rows(page).first()).toHaveAttribute('aria-label', 'Ruta 66');
-  await page.getByText('Solo favoritas').click();
+  await page.locator('.editor').getByText('Solo favoritas').click();
   await expect(rows(page)).toHaveCount(3);
 });
 

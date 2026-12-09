@@ -130,5 +130,51 @@
   },
   "common": {
     "cancel": "Cancel"
+  },
+  "export": {
+    "title": "Save tracks",
+    "summary_one": "{{count}} track, {{duration}}, about {{size}}",
+    "summary_other": "{{count}} tracks, {{duration}} in total, about {{size}}",
+    "format": "Format",
+    "wav": "WAV",
+    "bitrate": "MP3 quality",
+    "wavHelp": "Original quality: {{bits}}, {{rate}} kHz.",
+    "float": "floating point",
+    "normalize": "Normalize volume",
+    "normalizeWhat": "What normalizing does",
+    "normalizeHelp": [
+      "Evens out the volume of all tracks.",
+      "Handy in MP3 for listening and sharing.",
+      "In WAV, better leave it off if you will mix or archive: it keeps the audio as it is.",
+      "A soft song will sound as loud as a heavy one.",
+      "Never distorts: peaks stay at −1 dB or below."
+    ],
+    "favoritesOnly": "Favorites only",
+    "folderPerTag": "One folder per song",
+    "date": "Rehearsal date",
+    "names": "File names",
+    "template": {
+      "date-number-title": "Date - No. - Title",
+      "number-title": "No. - Title",
+      "title": "Title"
+    },
+    "preview": "Preview: {{name}}",
+    "nothing": "There are no tracks to save.",
+    "saveZip": "Save ZIP",
+    "saveFolder": "Save to a folder",
+    "running": "Saving {{path}}",
+    "runningLabel": "Saving progress",
+    "cancel": "Cancel saving",
+    "cancelled": "Saving cancelled. No half-written files were left behind.",
+    "doneZip_one": "{{count}} track saved in {{name}}",
+    "doneZip_other": "{{count}} tracks saved in {{name}}",
+    "doneZipHelp": "If the browser asks, accept the download.",
+    "doneFolder_one": "{{count}} track saved in the folder {{name}}",
+    "doneFolder_other": "{{count}} tracks saved in the folder {{name}}",
+    "error": "The tracks could not be saved",
+    "errorHelp": "Check there is free disk space and try again. Details: {{message}}",
+    "favoriteWord": "FAVORITE",
+    "trackWord": "Track",
+    "noTagFolder": "No song"
   }
 }
