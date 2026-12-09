@@ -4,7 +4,7 @@ import { useJamuraiColors } from '../../app/useJamuraiColors';
 import { formatClock, formatPrecise } from '../../lib/time';
 import { useEditor } from '../../state/editor';
 import { auditionEdge, cue, usePlayback } from '../../state/playback';
-import { MIN_TRACK_SEC, type Track } from '../../state/tracks';
+import { FADE_SEC, MIN_TRACK_SEC, type Track } from '../../state/tracks';
 import { useCanvas } from './useCanvas';
 import { useEnvelope } from './useEnvelope';
 import { drawWave, timeToX } from './wave';
@@ -53,6 +53,45 @@ function Loupe({ at, track, left }: { at: number; track: Track; left: string }) 
   );
 }
 
+/** Minimum on-screen width of a fade, so a 0.5 s fade is visible on long tracks. */
+const FADE_MIN_PX = 28;
+
+/**
+ * Fades as in a DAW: the area above the gain ramp is veiled and the ramp is
+ * drawn as a line, from the handle inwards. Never narrower than FADE_MIN_PX.
+ */
+function drawFades(
+  ctx: CanvasRenderingContext2D,
+  view: Track,
+  t0: number,
+  t1: number,
+  width: number,
+  height: number,
+  dpr: number,
+  c: { surface: string; text: string },
+) {
+  const fadePx = (FADE_SEC / (t1 - t0)) * width;
+  const w = Math.max(fadePx, FADE_MIN_PX * dpr);
+  const ramps: [number, number][] = [];
+  if (view.fadeIn) ramps.push([timeToX(view.start, t0, t1, width), w]);
+  if (view.fadeOut) ramps.push([timeToX(view.end, t0, t1, width), -w]);
+  for (const [x, dx] of ramps) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + dx, 0);
+    ctx.lineTo(x, height);
+    ctx.closePath();
+    ctx.fillStyle = c.surface + 'd9';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x, height);
+    ctx.lineTo(x + dx, 0);
+    ctx.strokeStyle = c.text;
+    ctx.lineWidth = 1.5 * dpr;
+    ctx.stroke();
+  }
+}
+
 export function TrackWave({ track, label }: { track: Track; label: string }) {
   const { t } = useTranslation();
   const data = useEnvelope();
@@ -76,6 +115,7 @@ export function TrackWave({ track, label }: { track: Track; label: string }) {
     const ctx = canvas.getContext('2d')!;
     ctx.clearRect(0, 0, width, height);
     drawWave(ctx, data.env, data.scale, t0, t1, width, height, c, view);
+    drawFades(ctx, view, t0, t1, width, height, dpr, c);
     // Original cut, when the handles have moved away from it.
     ctx.fillStyle = c.cut + '80';
     for (const o of [track.origStart, track.origEnd]) {

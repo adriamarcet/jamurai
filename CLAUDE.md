@@ -133,7 +133,7 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 3. **Onda de la pista** con el tramo entre handles en color y el resto atenuado; se ve audio vecino a los lados (≥ 5 s) para poder ampliar. El corte original se marca con una línea discontinua si los handles se han movido. Clic en la onda → cabezal ahí.
 4. **Handles** de inicio y final (amarillos, con corte en diagonal): se arrastran con el ratón o el dedo, o con el teclado (foco + ←/→ 0,1 s, Mayús 1 s). Pueden salir del corte original para recuperar audio vecino; mínimo 0,5 s de pista. Si la pista está sonando, al soltar un handle (o tras moverlo con el teclado) vuelve a sonar desde el nuevo inicio, o desde 2 s antes del nuevo final, para oír el corte en tiempo real. Mientras se mueven o tienen el foco, una **lupa** flotante muestra ±2 s alrededor del corte con su tiempo exacto ("Corte en 5:05.4").
 5. Al **Quitar** una pista sale un aviso "«Pista 02» está en Pistas eliminadas." con **Deshacer** durante 6 s.
-6. Acciones: **Partir aquí** (en el cabezal, a ≥ 0,5 s de los bordes; la segunda mitad empieza sin nombre ni favorita), **Restablecer recorte** (vuelve al corte original), **Fundido de entrada / salida** (0,5 s, suena al escuchar y se aplicará al guardar), **Quitar**.
+6. Acciones: **Partir aquí** (en el cabezal, a ≥ 0,5 s de los bordes; la segunda mitad empieza sin nombre ni favorita), **Restablecer recorte** (vuelve al corte original), **Fundido de entrada / salida** (0,5 s, suena al escuchar y se aplicará al guardar; se dibuja sobre la onda como una rampa desde el handle, con un ancho mínimo de 28 px para que se vea en pistas largas), **Quitar**.
 7. **Unir con la siguiente** entre cada dos pistas seguidas (oculto mientras hay un filtro): una pista continua con el silencio intermedio. Se deshace con Deshacer o con "Partir aquí".
 8. **Pistas eliminadas (N)**, plegado: las quitadas y los fragmentos cortos, con escuchar y **Restaurar** (vuelve a su sitio en orden del ensayo).
 9. **Deshacer / Rehacer** (botones y ⌘Z / ⌘⇧Z, Ctrl+Z / Ctrl+Mayús+Z / Ctrl+Y) para todas las ediciones. **Resetear** vuelve a los cortes automáticos (con confirmación; se puede deshacer).
@@ -173,7 +173,7 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 
 ## 11. Aspecto y accesibilidad
 
-1. Paleta: Leader `#F4F5F2`, Graphite `#1F2126`, Oxide `#6B3F2A` / `#D8B79C` (onda), Splice blue `#2B4FC4` / `#7D98F2` (primario), Grease pencil `#F0B429` (cortes y handles), Cue red `#D43D2A` / `#F0604D` (cabezal y borrar).
+1. Paleta: Leader `#F4F5F2`, Graphite `#1F2126`, Splice blue `#2B4FC4` / `#7D98F2` (primario y ondas; fuera del recorte `#C3CBE3` / `#3E4763`), Grease pencil `#F0B429` (cortes y handles), Cue red `#D43D2A` / `#F0604D` (cabezal y borrar).
 2. Sin sombras, radios de 4–6 px, cifras tabulares en toda la app.
 3. Foco visible con el color primario. Contraste WCAG AA comprobado con axe en claro y oscuro: texto secundario `#55585F` / `#AEB1B8`, placeholders `#5F6268` / `#9A9DA4`, texto de borrar Cue red (`#F26B59` en oscuro). Tooltips invertidos (Graphite con texto blanco en claro, Leader con texto Graphite en oscuro) que se abren también con el foco del teclado. Con `prefers-reduced-motion` se anulan animaciones y transiciones.
 4. Responsive hasta 360 px: por debajo de 720 px cada pista se apila (número y nombre, onda a todo el ancho, tiempo, acciones).

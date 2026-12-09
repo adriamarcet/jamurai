@@ -12,8 +12,8 @@ export const palette = {
     /** Secondary text: ≥ 4.5:1 on bg, surface and the drop zone (WCAG AA). */
     textSecondary: '#55585F',
     placeholder: '#5F6268',
-    wave: '#6B3F2A', // Oxide
-    waveDim: '#C9BDB4',
+    wave: '#2B4FC4', // Splice blue
+    waveDim: '#C3CBE3',
     primary: '#2B4FC4', // Splice blue
     cut: '#F0B429', // Grease pencil
     cue: '#D43D2A', // Cue red
@@ -24,8 +24,8 @@ export const palette = {
     text: '#ECEDEA',
     textSecondary: '#AEB1B8',
     placeholder: '#9A9DA4',
-    wave: '#D8B79C',
-    waveDim: '#5A4C43',
+    wave: '#7D98F2',
+    waveDim: '#3E4763',
     primary: '#7D98F2',
     cut: '#F0B429',
     cue: '#F0604D',
