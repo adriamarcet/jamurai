@@ -1,0 +1,213 @@
+{
+  "app": {
+    "documentTitle": "Jamurai: cut long audio files into tracks",
+    "language": "Language",
+    "theme": {
+      "label": "Theme",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "kofi": "Support on Ko-fi",
+    "contact": "Report a problem",
+    "privacy": "Your audio never leaves this device.",
+    "install": "Install app",
+    "update": "There is a new version of Jamurai. Your work is saved.",
+    "updateNow": "Update"
+  },
+  "empty": {
+    "title": "Drop your rehearsal recording here",
+    "hint": "WAV, MP3 or M4A up to 2 hours long. Processed in your browser."
+  },
+  "source": {
+    "choose": "Choose file",
+    "change": "Change file"
+  },
+  "settings": {
+    "title": "Cut settings",
+    "reset": "Restore defaults",
+    "thresholdDb": {
+      "label": "Silence threshold",
+      "help": "Anything quieter than this counts as silence. Raise it if there is background noise between songs."
+    },
+    "minSilenceSec": {
+      "label": "Minimum silence",
+      "help": "How long a silence must last to cut there."
+    },
+    "minTrackSec": {
+      "label": "Minimum track length",
+      "help": "Shorter fragments are hidden, and you can bring them back."
+    },
+    "unit": {
+      "db": "{{value}} dB",
+      "s": "{{value}} s"
+    },
+    "unitShort": {
+      "db": "dB",
+      "s": "s"
+    }
+  },
+  "analysis": {
+    "start": "Analyze rehearsal",
+    "again": "Analyze again",
+    "running": "Analyzing the rehearsal…",
+    "estimating": "Estimating time left…",
+    "remaining": "About {{time}} left",
+    "cancel": "Cancel analysis",
+    "cancelled": "Analysis cancelled.",
+    "done_one": "Analysis done: 1 track",
+    "done_other": "Analysis done: {{count}} tracks",
+    "doneHelp": "{{duration}} rehearsal. Listen to the tracks, adjust the cuts and name them.",
+    "noTracks": "No track is louder than the threshold",
+    "noTracksHelp": "Lower the silence threshold (for example to −40 dB) and check again."
+  },
+  "errors": {
+    "not-audio": {
+      "title": "This file is not audio",
+      "help": "Choose a WAV, MP3 or M4A recording."
+    },
+    "unsupported-codec": {
+      "title": "This browser can't read this kind of audio",
+      "help": "Try Chrome, or convert the file to WAV or MP3."
+    },
+    "unsupported-format": {
+      "title": "This WAV uses a format that can't be read",
+      "help": "Export the recording as PCM WAV (16 or 24 bit) or MP3 and choose it again."
+    },
+    "no-data": {
+      "title": "The file has no audio",
+      "help": "Check that the recording was saved properly and choose it again."
+    },
+    "read-failed": {
+      "title": "The file couldn't be read",
+      "help": "If it's in a cloud folder or on an external drive, copy it to your computer and choose it again."
+    },
+    "unknown": {
+      "title": "The analysis stopped because of an error",
+      "help": "Analyze again. If it keeps happening, tell us via “Report a problem”."
+    }
+  },
+  "editor": {
+    "title_one": "1 track",
+    "title_other": "{{count}} tracks",
+    "overviewLabel": "Waveform of the whole {{duration}} rehearsal with {{count}} tracks. Click to go to a track.",
+    "untitled": "Track {{n}}",
+    "name": "Track name",
+    "tag": "Song",
+    "tagPlaceholder": "Song (tag)",
+    "favorite": "Mark as favorite",
+    "unfavorite": "Remove from favorites",
+    "play": "Play {{track}}",
+    "pause": "Pause {{track}}",
+    "playing": "playing",
+    "paused": "paused",
+    "whenSaved": "length when saved",
+    "split": "Split here",
+    "splitHelp": "Put the playhead inside the track, at least 0.5 s from the edges.",
+    "resetTrim": "Reset trim",
+    "fadeIn": "Fade in",
+    "fadeOut": "Fade out",
+    "remove": "Remove",
+    "handleStart": "Start of {{track}}",
+    "handleEnd": "End of {{track}}",
+    "loupe": "Cut at {{time}}",
+    "join": "Join with next",
+    "undo": "Undo",
+    "redo": "Redo",
+    "reset": "Reset",
+    "resetConfirm": "Go back to the automatic cuts? You can undo it.",
+    "staleTitle": "You changed the cut settings",
+    "staleHelp": "Your tracks stay as they are until you cut again. Cutting again discards your edits.",
+    "recut": "Cut again",
+    "recutConfirm": "Cut again? Your edits and undo history are lost.",
+    "filterTag": "Filter by song",
+    "onlyFavorites": "Favorites only",
+    "keys": "Space: play or pause. ← →: 5 s. ↑ ↓: previous or next track.",
+    "noMatch": "No track matches the filter",
+    "clearFilter": "Clear filter",
+    "removedTitle_one": "Removed tracks (1)",
+    "removedTitle_other": "Removed tracks ({{count}})",
+    "restore": "Restore",
+    "reasonShort": "{{duration}}, short fragment",
+    "reasonUser": "{{duration}}, removed",
+    "removedToast": "“{{name}}” moved to Removed tracks."
+  },
+  "common": {
+    "cancel": "Cancel"
+  },
+  "export": {
+    "title": "Save tracks",
+    "summary_one": "{{count}} track, {{duration}}, about {{size}}",
+    "summary_other": "{{count}} tracks, {{duration}} in total, about {{size}}",
+    "format": "Format",
+    "wav": "WAV",
+    "bitrate": "MP3 quality",
+    "wavHelp": "Original quality: {{bits}}, {{rate}} kHz.",
+    "float": "floating point",
+    "normalize": "Normalize volume",
+    "normalizeWhat": "What normalizing does",
+    "normalizeHelp": [
+      "Evens out the volume of all tracks.",
+      "Handy in MP3 for listening and sharing.",
+      "In WAV, better leave it off if you will mix or archive: it keeps the audio as it is.",
+      "A soft song will sound as loud as a heavy one.",
+      "Never distorts: peaks stay at −1 dB or below."
+    ],
+    "favoritesOnly": "Favorites only",
+    "folderPerTag": "One folder per song",
+    "date": "Rehearsal date",
+    "names": "File names",
+    "template": {
+      "date-number-title": "Date - No. - Title",
+      "number-title": "No. - Title",
+      "title": "Title"
+    },
+    "preview": "Preview: {{name}}",
+    "nothing": "There are no tracks to save.",
+    "saveZip": "Save ZIP",
+    "saveFolder": "Save to a folder",
+    "running": "Saving {{path}}",
+    "runningLabel": "Saving progress",
+    "cancel": "Cancel saving",
+    "cancelled": "Saving cancelled. No half-written files were left behind.",
+    "doneZip_one": "{{count}} track saved in {{name}}",
+    "doneZip_other": "{{count}} tracks saved in {{name}}",
+    "doneZipHelp": "If the browser asks, accept the download.",
+    "doneFolder_one": "{{count}} track saved in the folder {{name}}",
+    "doneFolder_other": "{{count}} tracks saved in the folder {{name}}",
+    "error": "The tracks could not be saved",
+    "errorHelp": "Check there is free disk space and try again. Details: {{message}}",
+    "favoriteWord": "FAVORITE",
+    "trackWord": "Track",
+    "noTagFolder": "No song"
+  },
+  "sessions": {
+    "recent": "Recent rehearsals",
+    "none": "Rehearsals you work on will show up here. They are saved automatically in this browser.",
+    "unavailable": "This browser does not allow saving your work (private window?). You can download the .jamurai project when you finish.",
+    "note": "Cuts, names and tags are saved, never the audio.",
+    "meta_one": "{{count}} track, {{duration}}, saved {{saved}}",
+    "meta_other": "{{count}} tracks, {{duration}}, saved {{saved}}",
+    "continue": "Continue",
+    "forget": "Forget",
+    "forgetLabel": "Forget {{name}}",
+    "forgetConfirm": "Forget your work on “{{name}}”? The audio is not touched.",
+    "import": "Open .jamurai project",
+    "waiting": "Choose the audio of “{{name}}” to continue",
+    "mismatch": "This is not the audio of “{{name}}”",
+    "waitingHelp": "It has to be the same file: {{file}}, {{size}}. Drop it here or press “Choose file”.",
+    "found": "You already worked on this rehearsal (saved {{saved}})",
+    "foundHelp_one": "You have {{count}} track with your cuts and names.",
+    "foundHelp_other": "You have {{count}} tracks with your cuts and names.",
+    "continueHere": "Continue where I left off",
+    "startOver": "Start over",
+    "download": "Download .jamurai project",
+    "downloadHelp": "Cuts, names and tags, no audio, to carry on on another computer with the same file.",
+    "error": {
+      "not-jamurai": "That file is not a .jamurai project.",
+      "newer-version": "That project comes from a newer version of Jamurai. Reload the page and try again.",
+      "invalid": "The .jamurai project is damaged and cannot be opened.",
+      "storage": "Your work could not be saved in this browser."
+    }
+  }
+}

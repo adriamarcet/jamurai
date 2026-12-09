@@ -1,0 +1,213 @@
+{
+  "app": {
+    "documentTitle": "Jamurai: corta audios largos en pistas",
+    "language": "Idioma",
+    "theme": {
+      "label": "Tema",
+      "system": "Sistema",
+      "light": "Claro",
+      "dark": "Oscuro"
+    },
+    "kofi": "Apoya en Ko-fi",
+    "contact": "Informa de un problema",
+    "privacy": "Tu audio no sale de este dispositivo.",
+    "install": "Instalar app",
+    "update": "Hay una versión nueva de Jamurai. Tu trabajo está guardado.",
+    "updateNow": "Actualizar"
+  },
+  "empty": {
+    "title": "Suelta aquí la grabación del ensayo",
+    "hint": "WAV, MP3 o M4A de hasta 2 horas. Se procesa en tu navegador."
+  },
+  "source": {
+    "choose": "Elegir archivo",
+    "change": "Cambiar archivo"
+  },
+  "settings": {
+    "title": "Ajustes de corte",
+    "reset": "Volver a los valores por defecto",
+    "thresholdDb": {
+      "label": "Umbral de silencio",
+      "help": "Por debajo de este volumen se considera silencio. Súbelo si hay ruido de fondo entre canciones."
+    },
+    "minSilenceSec": {
+      "label": "Silencio mínimo",
+      "help": "Cuánto tiene que durar un silencio para cortar ahí."
+    },
+    "minTrackSec": {
+      "label": "Duración mínima de pista",
+      "help": "Los fragmentos más cortos se ocultan, pero puedes recuperarlos."
+    },
+    "unit": {
+      "db": "{{value}} dB",
+      "s": "{{value}} s"
+    },
+    "unitShort": {
+      "db": "dB",
+      "s": "s"
+    }
+  },
+  "analysis": {
+    "start": "Analizar ensayo",
+    "again": "Volver a analizar",
+    "running": "Analizando el ensayo…",
+    "estimating": "Calculando el tiempo restante…",
+    "remaining": "Quedan unos {{time}}",
+    "cancel": "Cancelar análisis",
+    "cancelled": "Análisis cancelado.",
+    "done_one": "Análisis terminado: 1 pista",
+    "done_other": "Análisis terminado: {{count}} pistas",
+    "doneHelp": "Ensayo de {{duration}}. Escucha las pistas, ajusta los cortes y ponles nombre.",
+    "noTracks": "No hay ninguna pista por encima del umbral",
+    "noTracksHelp": "Baja el umbral de silencio (por ejemplo a −40 dB) y vuelve a mirar."
+  },
+  "errors": {
+    "not-audio": {
+      "title": "Este archivo no es un audio",
+      "help": "Elige una grabación en WAV, MP3 o M4A."
+    },
+    "unsupported-codec": {
+      "title": "Este navegador no puede leer este tipo de audio",
+      "help": "Prueba con Chrome o convierte el archivo a WAV o MP3."
+    },
+    "unsupported-format": {
+      "title": "Este WAV usa un formato que no se puede leer",
+      "help": "Exporta la grabación como WAV PCM (16 o 24 bit) o MP3 y vuelve a elegirla."
+    },
+    "no-data": {
+      "title": "El archivo no tiene audio",
+      "help": "Comprueba que la grabación se guardó bien y vuelve a elegirla."
+    },
+    "read-failed": {
+      "title": "No se ha podido leer el archivo",
+      "help": "Si está en una carpeta en la nube o un disco externo, cópialo a tu ordenador y vuelve a elegirlo."
+    },
+    "unknown": {
+      "title": "El análisis se ha detenido por un error",
+      "help": "Vuelve a analizar. Si se repite, avísanos desde «Informa de un problema»."
+    }
+  },
+  "editor": {
+    "title_one": "1 pista",
+    "title_other": "{{count}} pistas",
+    "overviewLabel": "Onda del ensayo completo, {{duration}}, con {{count}} pistas. Haz clic para ir a una pista.",
+    "untitled": "Pista {{n}}",
+    "name": "Nombre de la pista",
+    "tag": "Canción",
+    "tagPlaceholder": "Canción (tag)",
+    "favorite": "Marcar como favorita",
+    "unfavorite": "Quitar de favoritas",
+    "play": "Escuchar {{track}}",
+    "pause": "Pausar {{track}}",
+    "playing": "sonando",
+    "paused": "en pausa",
+    "whenSaved": "duración al guardar",
+    "split": "Partir aquí",
+    "splitHelp": "Pon el cabezal dentro de la pista, al menos a 0,5 s de los bordes.",
+    "resetTrim": "Restablecer recorte",
+    "fadeIn": "Fundido de entrada",
+    "fadeOut": "Fundido de salida",
+    "remove": "Quitar",
+    "handleStart": "Inicio de {{track}}",
+    "handleEnd": "Final de {{track}}",
+    "loupe": "Corte en {{time}}",
+    "join": "Unir con la siguiente",
+    "undo": "Deshacer",
+    "redo": "Rehacer",
+    "reset": "Resetear",
+    "resetConfirm": "¿Volver a los cortes automáticos? Puedes deshacerlo.",
+    "staleTitle": "Has cambiado los ajustes de corte",
+    "staleHelp": "Tus pistas no cambian hasta que vuelvas a cortar. Volver a cortar descarta tus ediciones.",
+    "recut": "Volver a cortar",
+    "recutConfirm": "¿Volver a cortar? Se pierden tus ediciones y el historial de deshacer.",
+    "filterTag": "Filtrar por canción",
+    "onlyFavorites": "Solo favoritas",
+    "keys": "Espacio: escuchar o pausar. ← →: 5 s. ↑ ↓: pista anterior o siguiente.",
+    "noMatch": "Ninguna pista coincide con el filtro",
+    "clearFilter": "Quitar filtro",
+    "removedTitle_one": "Pistas eliminadas (1)",
+    "removedTitle_other": "Pistas eliminadas ({{count}})",
+    "restore": "Restaurar",
+    "reasonShort": "{{duration}}, fragmento corto",
+    "reasonUser": "{{duration}}, quitada",
+    "removedToast": "«{{name}}» está en Pistas eliminadas."
+  },
+  "common": {
+    "cancel": "Cancelar"
+  },
+  "export": {
+    "title": "Guardar pistas",
+    "summary_one": "{{count}} pista, {{duration}}, unos {{size}}",
+    "summary_other": "{{count}} pistas, {{duration}} en total, unos {{size}}",
+    "format": "Formato",
+    "wav": "WAV",
+    "bitrate": "Calidad del MP3",
+    "wavHelp": "Calidad original: {{bits}}, {{rate}} kHz.",
+    "float": "coma flotante",
+    "normalize": "Normalizar volumen",
+    "normalizeWhat": "Qué hace normalizar",
+    "normalizeHelp": [
+      "Iguala el volumen de todas las pistas.",
+      "Útil en MP3 para escuchar y compartir.",
+      "En WAV, mejor sin normalizar si vas a mezclar o archivar: conserva el audio tal cual.",
+      "Una canción suave sonará tan fuerte como una cañera.",
+      "Nunca distorsiona: no pasa de −1 dB de pico."
+    ],
+    "favoritesOnly": "Solo favoritas",
+    "folderPerTag": "Una carpeta por canción",
+    "date": "Fecha del ensayo",
+    "names": "Nombres de archivo",
+    "template": {
+      "date-number-title": "Fecha - Nº - Título",
+      "number-title": "Nº - Título",
+      "title": "Título"
+    },
+    "preview": "Vista previa: {{name}}",
+    "nothing": "No hay pistas que guardar.",
+    "saveZip": "Guardar ZIP",
+    "saveFolder": "Guardar en una carpeta",
+    "running": "Guardando {{path}}",
+    "runningLabel": "Progreso del guardado",
+    "cancel": "Cancelar guardado",
+    "cancelled": "Guardado cancelado. No se ha quedado ningún archivo a medias.",
+    "doneZip_one": "{{count}} pista guardada en {{name}}",
+    "doneZip_other": "{{count}} pistas guardadas en {{name}}",
+    "doneZipHelp": "Si el navegador te pregunta, acepta la descarga.",
+    "doneFolder_one": "{{count}} pista guardada en la carpeta {{name}}",
+    "doneFolder_other": "{{count}} pistas guardadas en la carpeta {{name}}",
+    "error": "No se han podido guardar las pistas",
+    "errorHelp": "Comprueba que hay espacio en el disco y vuelve a probar. Detalle: {{message}}",
+    "favoriteWord": "FAVORITA",
+    "trackWord": "Pista",
+    "noTagFolder": "Sin canción"
+  },
+  "sessions": {
+    "recent": "Ensayos recientes",
+    "none": "Aquí aparecerán los ensayos en los que trabajes. Se guardan solos en este navegador.",
+    "unavailable": "Este navegador no deja guardar el trabajo (¿ventana privada?). Puedes descargar el proyecto .jamurai al terminar.",
+    "note": "Se guardan los cortes, nombres y tags, nunca el audio.",
+    "meta_one": "{{count}} pista, {{duration}}, guardado el {{saved}}",
+    "meta_other": "{{count}} pistas, {{duration}}, guardado el {{saved}}",
+    "continue": "Continuar",
+    "forget": "Olvidar",
+    "forgetLabel": "Olvidar {{name}}",
+    "forgetConfirm": "¿Olvidar el trabajo de «{{name}}»? El audio no se toca.",
+    "import": "Abrir proyecto .jamurai",
+    "waiting": "Elige el audio de «{{name}}» para continuar",
+    "mismatch": "Este no es el audio de «{{name}}»",
+    "waitingHelp": "Tiene que ser el mismo archivo: {{file}}, {{size}}. Suéltalo aquí o pulsa «Elegir archivo».",
+    "found": "Ya trabajaste en este ensayo (guardado el {{saved}})",
+    "foundHelp_one": "Tienes {{count}} pista con tus cortes y nombres.",
+    "foundHelp_other": "Tienes {{count}} pistas con tus cortes y nombres.",
+    "continueHere": "Continuar donde lo dejé",
+    "startOver": "Empezar de cero",
+    "download": "Descargar proyecto .jamurai",
+    "downloadHelp": "Cortes, nombres y tags, sin audio, para seguir en otro ordenador con el mismo archivo.",
+    "error": {
+      "not-jamurai": "Ese archivo no es un proyecto .jamurai.",
+      "newer-version": "Ese proyecto es de una versión más nueva de Jamurai. Recarga la página y vuelve a probar.",
+      "invalid": "El proyecto .jamurai está dañado y no se puede abrir.",
+      "storage": "No se ha podido guardar el trabajo en este navegador."
+    }
+  }
+}

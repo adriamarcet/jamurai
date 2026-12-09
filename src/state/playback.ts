@@ -1,0 +1,99 @@
+import { create } from 'zustand';
+import { DecodeClient } from '../audio/decodeClient';
+import { Player } from '../audio/player';
+import { useEditor } from './editor';
+
+interface PlaybackState {
+  trackId: string | null;
+  playing: boolean;
+  /** Absolute position in the recording, seconds. */
+  position: number;
+  setSource: (file: File | null) => void;
+  play: (trackId: string, from?: number) => void;
+  pause: () => void;
+  toggle: (trackId?: string) => void;
+  seek: (to: number) => void;
+  seekBy: (delta: number) => void;
+}
+
+let decoder: DecodeClient | null = null;
+let player: Player | null = null;
+let raf = 0;
+
+const regionOf = (id: string) => useEditor.getState().tracks.find((t) => t.id === id) ?? null;
+
+/** Only one track sounds at a time, and only between its handles. */
+export const usePlayback = create<PlaybackState>()((set, get) => {
+  const tick = () => {
+    if (!player || !get().playing) return;
+    set({ position: player.position });
+    raf = requestAnimationFrame(tick);
+  };
+
+  return {
+    trackId: null,
+    playing: false,
+    position: 0,
+
+    setSource: (file) => {
+      cancelAnimationFrame(raf);
+      player?.dispose();
+      decoder?.dispose();
+      decoder = file ? new DecodeClient(file) : null;
+      player = decoder ? new Player(decoder) : null;
+      set({ trackId: null, playing: false, position: 0 });
+    },
+
+    play: (trackId, from) => {
+      const t = regionOf(trackId);
+      if (!t || !player) return;
+      const same = get().trackId === trackId;
+      let start = from ?? (same ? get().position : t.start);
+      if (start < t.start || start >= t.end - 0.05) start = t.start;
+      useEditor.getState().setActive(trackId);
+      set({ trackId, playing: true, position: start });
+      player.play(t, start, () => {
+        cancelAnimationFrame(raf);
+        set({ playing: false, position: t.start });
+      });
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(tick);
+    },
+
+    pause: () => {
+      if (!player) return;
+      const position = player.position;
+      player.stop();
+      cancelAnimationFrame(raf);
+      set({ playing: false, position });
+    },
+
+    toggle: (trackId) => {
+      const id = trackId ?? get().trackId ?? useEditor.getState().activeId;
+      if (!id) return;
+      if (get().playing && get().trackId === id) get().pause();
+      else get().play(id);
+    },
+
+    seek: (to) => {
+      const { trackId, playing } = get();
+      const t = trackId ? regionOf(trackId) : null;
+      if (!t) return;
+      const pos = Math.max(t.start, Math.min(to, t.end));
+      if (playing) get().play(t.id, pos);
+      else set({ position: pos });
+    },
+
+    seekBy: (delta) => get().seek(get().position + delta),
+  };
+});
+
+/** Point the playhead at a track without playing (e.g. clicking the overview). */
+export function cue(trackId: string, at: number) {
+  const s = usePlayback.getState();
+  if (s.playing) s.play(trackId, at);
+  else {
+    useEditor.getState().setActive(trackId);
+    usePlayback.setState({ trackId, position: at });
+  }
+}
