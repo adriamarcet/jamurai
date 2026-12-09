@@ -47,8 +47,12 @@ async function prepare(page: Page) {
   await rows.nth(1).getByLabel('Canción', { exact: true }).press('Enter');
   // Bring back the short fragment and join it to the second track.
   await page.getByRole('button', { name: 'Pistas eliminadas (1)' }).click();
-  await page.getByRole('button', { name: 'Restaurar' }).click();
-  await expect(rows).toHaveCount(4);
+  // Under heavy load Firefox can drop this click while the row above is
+  // still re-rendering after the tag field loses focus: retry until it lands.
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Restaurar' }).click({ timeout: 2000 });
+    await expect(rows).toHaveCount(4, { timeout: 1000 });
+  }).toPass();
   await page.getByRole('button', { name: 'Unir con la siguiente' }).nth(1).click();
   await expect(rows).toHaveCount(3);
   return rows;

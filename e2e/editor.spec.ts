@@ -93,8 +93,14 @@ test('removes, restores, joins, splits and undoes', async ({ page }) => {
   await expect(rows(page)).toHaveCount(4);
 
   // Reset goes back to the automatic cuts.
-  await page.getByRole('button', { name: 'Resetear' }).click();
-  await page.locator('.ant-popconfirm').getByRole('button', { name: 'Resetear' }).click();
+  await expect(page.locator('.editor-history').getByRole('button', { name: 'Resetear' })).toBeEnabled();
+  await page.locator('.editor-history').getByRole('button', { name: 'Resetear' }).click();
+  const confirm = page.locator('.ant-popconfirm:visible');
+  await expect(confirm).toBeVisible();
+  // antd re-aligns the popover right after it opens; under load a real click
+  // can land where it was a frame earlier. Fire the click on the button itself.
+  await confirm.getByRole('button', { name: 'Resetear' }).dispatchEvent('click');
+  await expect(confirm).toBeHidden();
   await expect(rows(page)).toHaveCount(3);
 });
 
