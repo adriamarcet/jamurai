@@ -21,6 +21,8 @@ interface EditorState {
   stale: boolean;
 
   init: (detected: DetectedTrack[], durationSec: number) => void;
+  /** Pick up saved work: `tracks` as they were, `detected` for "Reset". */
+  load: (tracks: Track[], detected: DetectedTrack[], durationSec: number) => void;
   clear: () => void;
   markStale: () => void;
   edit: (fn: (tracks: Track[]) => Track[] | null) => boolean;
@@ -56,6 +58,9 @@ export const useEditor = create<EditorState>()((set, get) => ({
   init: (detected, durationSec) => {
     const tracks = ops.fromDetected(detected);
     set({ tracks, auto: tracks, history: EMPTY, durationSec, stale: false, activeId: ops.visible(tracks)[0]?.id ?? null });
+  },
+  load: (tracks, detected, durationSec) => {
+    set({ tracks, auto: ops.fromDetected(detected), history: EMPTY, durationSec, stale: false, activeId: ops.visible(tracks)[0]?.id ?? null });
   },
   clear: () => set({ tracks: [], auto: [], history: EMPTY, durationSec: 0, activeId: null, stale: false }),
   markStale: () => set({ stale: true }),

@@ -176,5 +176,34 @@
     "favoriteWord": "FAVORITE",
     "trackWord": "Track",
     "noTagFolder": "No song"
+  },
+  "sessions": {
+    "recent": "Recent rehearsals",
+    "none": "Rehearsals you work on will show up here. They are saved automatically in this browser.",
+    "unavailable": "This browser does not allow saving your work (private window?). You can download the .jamurai project when you finish.",
+    "note": "Cuts, names and tags are saved, never the audio.",
+    "meta_one": "{{count}} track, {{duration}}, saved {{saved}}",
+    "meta_other": "{{count}} tracks, {{duration}}, saved {{saved}}",
+    "continue": "Continue",
+    "forget": "Forget",
+    "forgetLabel": "Forget {{name}}",
+    "forgetConfirm": "Forget your work on “{{name}}”? The audio is not touched.",
+    "import": "Open .jamurai project",
+    "waiting": "Choose the audio of “{{name}}” to continue",
+    "mismatch": "This is not the audio of “{{name}}”",
+    "waitingHelp": "It has to be the same file: {{file}}, {{size}}. Drop it here or press “Choose file”.",
+    "found": "You already worked on this rehearsal (saved {{saved}})",
+    "foundHelp_one": "You have {{count}} track with your cuts and names.",
+    "foundHelp_other": "You have {{count}} tracks with your cuts and names.",
+    "continueHere": "Continue where I left off",
+    "startOver": "Start over",
+    "download": "Download .jamurai project",
+    "downloadHelp": "Cuts, names and tags, no audio, to carry on on another computer with the same file.",
+    "error": {
+      "not-jamurai": "That file is not a .jamurai project.",
+      "newer-version": "That project comes from a newer version of Jamurai. Reload the page and try again.",
+      "invalid": "The .jamurai project is damaged and cannot be opened.",
+      "storage": "Your work could not be saved in this browser."
+    }
   }
 }

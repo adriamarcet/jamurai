@@ -19,6 +19,9 @@ interface SessionState {
   setFile: (file: File) => void;
   setSetting: (key: keyof CutSettings, value: number | string | null) => void;
   resetSettings: () => void;
+  setSettings: (settings: CutSettings) => void;
+  /** Use a stored analysis of this same file instead of reading it again. */
+  setAnalysisResult: (result: AnalysisResult) => void;
   analyze: () => void;
   cancelAnalysis: () => void;
 }
@@ -42,6 +45,12 @@ export const useSession = create<SessionState>()(
         set((s) => ({ settings: { ...s.settings, [key]: sanitizeSetting(key, value, s.settings[key]) } })),
 
       resetSettings: () => set({ settings: DEFAULT_SETTINGS }),
+      setSettings: (settings) => set({ settings }),
+      setAnalysisResult: (result) => {
+        running?.cancel();
+        running = null;
+        set({ analysis: { status: 'done', result, elapsedSec: 0 } });
+      },
 
       analyze: () => {
         const { file } = get();

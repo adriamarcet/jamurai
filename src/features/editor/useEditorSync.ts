@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { detectTracks } from '../../audio/silence';
 import { hasEdits, useEditor } from '../../state/editor';
 import { usePlayback } from '../../state/playback';
+import { takeResume } from '../../state/persistence';
 import { useSession } from '../../state/session';
 
 /** Keep the editable track list in step with the analysis and the cut settings. */
@@ -26,7 +27,11 @@ export function useEditorSync() {
     }
     const isNewAnalysis = lastEnv.current !== env;
     lastEnv.current = env;
-    if (isNewAnalysis || !hasEdits(editor)) {
+    const saved = isNewAnalysis ? takeResume() : null;
+    if (saved) {
+      usePlayback.getState().pause();
+      editor.load(saved.tracks, detectTracks(env, settings), env.durationSec);
+    } else if (isNewAnalysis || !hasEdits(editor)) {
       usePlayback.getState().pause();
       editor.init(detectTracks(env, settings), env.durationSec);
     } else {

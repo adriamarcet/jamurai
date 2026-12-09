@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
 
 async function prepare(page: Page) {
   await page.goto('/');
-  await page.locator('input[type=file]').setInputFiles({
+  await page.locator('.source-drop input[type=file]').setInputFiles({
     name: 'ensayo.wav',
     mimeType: 'audio/wav',
     buffer: wavBuffer([[20, 0.8], [3, 0], [25, 0.8], [2, 0], [4, 0.8], [2, 0], [15, 0.8]]),

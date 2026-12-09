@@ -1,0 +1,102 @@
+import { DEFAULT_SETTINGS, SETTING_LIMITS, sanitizeSetting } from '../audio/silence';
+import type { CutSettings } from '../audio/types';
+import { newId, type Track } from '../state/tracks';
+
+export const SESSION_VERSION = 1;
+
+/** Everything needed to pick up a rehearsal again. Never the audio. */
+export interface SessionDoc {
+  format: 'jamurai';
+  version: number;
+  audio: {
+    name: string;
+    size: number;
+    fingerprint: string;
+    durationSec: number;
+  };
+  settings: CutSettings;
+  tracks: Track[];
+  /** Date for file names, if the person changed it. */
+  exportDate: string | null;
+  savedAt: number;
+}
+
+export type SessionDocError = 'not-jamurai' | 'newer-version' | 'invalid';
+
+export class SessionDocParseError extends Error {
+  constructor(readonly code: SessionDocError) {
+    super(code);
+  }
+}
+
+export function toJamurai(doc: SessionDoc): string {
+  return JSON.stringify(doc, null, 2);
+}
+
+export function jamuraiFileName(doc: SessionDoc): string {
+  return `${doc.audio.name.replace(/\.[^.]*$/, '')}.jamurai`;
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
+
+function parseTrack(v: unknown, durationSec: number): Track {
+  if (!isObj(v) || ![v.start, v.end, v.origStart, v.origEnd].every(num)) throw new SessionDocParseError('invalid');
+  const clamp = (x: number) => Math.max(0, Math.min(durationSec, x));
+  const start = clamp(v.start as number);
+  const end = clamp(v.end as number);
+  if (end <= start) throw new SessionDocParseError('invalid');
+  const removed = v.removed === 'user' || v.removed === 'short' ? v.removed : null;
+  return {
+    id: typeof v.id === 'string' && v.id ? v.id : newId(),
+    start,
+    end,
+    origStart: clamp(v.origStart as number),
+    origEnd: clamp(v.origEnd as number),
+    name: typeof v.name === 'string' ? v.name.slice(0, 200) : '',
+    tag: typeof v.tag === 'string' && v.tag ? v.tag.slice(0, 200) : null,
+    favorite: v.favorite === true,
+    fadeIn: v.fadeIn === true,
+    fadeOut: v.fadeOut === true,
+    removed,
+  };
+}
+
+/** Reads a `.jamurai` file (or a stored session), checking every field. */
+export function parseJamurai(text: string): SessionDoc {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new SessionDocParseError('not-jamurai');
+  }
+  if (!isObj(raw) || raw.format !== 'jamurai') throw new SessionDocParseError('not-jamurai');
+  if (!num(raw.version)) throw new SessionDocParseError('invalid');
+  if ((raw.version as number) > SESSION_VERSION) throw new SessionDocParseError('newer-version');
+  const a = raw.audio;
+  if (!isObj(a) || typeof a.name !== 'string' || !num(a.size) || typeof a.fingerprint !== 'string' || !num(a.durationSec))
+    throw new SessionDocParseError('invalid');
+  if (!Array.isArray(raw.tracks)) throw new SessionDocParseError('invalid');
+  const durationSec = a.durationSec as number;
+  const s = isObj(raw.settings) ? raw.settings : {};
+  const settings = Object.fromEntries(
+    (Object.keys(SETTING_LIMITS) as (keyof CutSettings)[]).map((k) => [k, sanitizeSetting(k, s[k] as number, DEFAULT_SETTINGS[k])]),
+  ) as unknown as CutSettings;
+  const ids = new Set<string>();
+  const tracks = raw.tracks.map((t) => {
+    const track = parseTrack(t, durationSec);
+    if (ids.has(track.id)) track.id = newId();
+    ids.add(track.id);
+    return track;
+  });
+  tracks.sort((x, y) => x.start - y.start);
+  return {
+    format: 'jamurai',
+    version: SESSION_VERSION,
+    audio: { name: a.name, size: a.size as number, fingerprint: a.fingerprint, durationSec },
+    settings,
+    tracks,
+    exportDate: typeof raw.exportDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.exportDate) ? raw.exportDate : null,
+    savedAt: num(raw.savedAt) ? (raw.savedAt as number) : Date.now(),
+  };
+}

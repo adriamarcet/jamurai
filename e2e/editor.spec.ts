@@ -5,7 +5,7 @@ test.use({ locale: 'es-ES' });
 
 async function openRehearsal(page: Page) {
   await page.goto('/');
-  await page.locator('input[type=file]').setInputFiles({
+  await page.locator('.source-drop input[type=file]').setInputFiles({
     name: 'ensayo.wav',
     mimeType: 'audio/wav',
     // 3 songs and a 4 s fragment (hidden as short).
