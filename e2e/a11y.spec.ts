@@ -51,8 +51,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(rows).toHaveCount(2);
       await expect(page.locator('.link-notice')).toBeVisible();
       await page.getByRole('button', { name: 'Pistas eliminadas (1)' }).click();
-      await page.locator('.export .ant-collapse-header').click();
+      await page.getByRole('button', { name: 'Vista previa y más formas de guardar' }).click();
+      await expect(page.locator('.save-tree')).toBeVisible();
       await page.waitForTimeout(600); // let the panels finish opening (fade-in)
+      expect(await audit(page)).toEqual([]);
+
+      // The name options, open in the bar.
+      await page.locator('.save-bar').getByRole('button', { name: 'Nombres de archivo' }).click();
+      await expect(page.locator('.names-panel')).toBeVisible();
       expect(await audit(page)).toEqual([]);
 
       // The finished join with one piece chosen for trimming.

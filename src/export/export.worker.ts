@@ -20,10 +20,17 @@ self.onmessage = (e: MessageEvent<ExportRequest>) => {
     abort?.abort(new Cancelled());
     return;
   }
-  void run(m.file, m.items, m.options, m.destination, m.lastModified);
+  void run(m.file, m.items, m.options, m.destination, m.lastModified, m.single);
 };
 
-async function run(file: File, items: PlanItem[], options: RenderOptions, dest: Destination, lastModified: number) {
+async function run(
+  file: File,
+  items: PlanItem[],
+  options: RenderOptions,
+  dest: Destination,
+  lastModified: number,
+  single: boolean,
+) {
   const totalSec = items.reduce((s, it) => s + itemSeconds(it), 0) * (options.normalize ? 2 : 1);
   let doneSec = 0;
   let path = items[0]?.path ?? '';
@@ -72,7 +79,8 @@ async function run(file: File, items: PlanItem[], options: RenderOptions, dest: 
       }
       post({ type: 'done' });
     } else {
-      const zip = makeZip(entries(items, entry, lastModified));
+      // One track on its own, or every track in a ZIP.
+      const zip = single ? (await entry(items[0]!)).stream : makeZip(entries(items, entry, lastModified));
       if (dest.kind === 'file') {
         await zip.pipeTo(await dest.handle.createWritable(), { signal });
         post({ type: 'done' });
@@ -80,7 +88,7 @@ async function run(file: File, items: PlanItem[], options: RenderOptions, dest: 
         await zip.pipeTo(await opfsWritable(dest.name), { signal });
         post({ type: 'done' });
       } else {
-        post({ type: 'done', blob: await collect(zip, signal) });
+        post({ type: 'done', blob: await collect(zip, signal, single ? '' : 'application/zip') });
       }
     }
   } catch (err) {
@@ -95,10 +103,10 @@ async function run(file: File, items: PlanItem[], options: RenderOptions, dest: 
   }
 }
 
-async function collect(stream: ReadableStream<Uint8Array>, signal: AbortSignal): Promise<Blob> {
+async function collect(stream: ReadableStream<Uint8Array>, signal: AbortSignal, type: string): Promise<Blob> {
   const parts: Uint8Array<ArrayBuffer>[] = [];
   await stream.pipeTo(new WritableStream({ write: (c) => void parts.push(c as Uint8Array<ArrayBuffer>) }), { signal });
-  return new Blob(parts, { type: 'application/zip' });
+  return new Blob(parts, { type });
 }
 
 async function* entries(

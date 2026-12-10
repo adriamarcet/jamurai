@@ -9,6 +9,8 @@ test.use({ locale: 'es-ES' });
 // Force the ZIP through the path every browser has (origin-private file, then
 // a download), instead of Chrome's native save dialog.
 test.beforeEach(async ({ page }) => {
+  // Preparing the rehearsal and saving it takes a while in Firefox under load.
+  test.setTimeout(60_000);
   await page.addInitScript(() => {
     delete (window as { showSaveFilePicker?: unknown }).showSaveFilePicker;
   });
@@ -46,10 +48,11 @@ async function prepare(page: Page) {
   await rows.nth(1).getByLabel('Canción', { exact: true }).fill('Ruta 66');
   await rows.nth(1).getByLabel('Canción', { exact: true }).press('Enter');
   // Bring back the short fragment and join it to the second track.
-  await page.getByRole('button', { name: 'Pistas eliminadas (1)' }).click();
-  // Under heavy load Firefox can drop this click while the row above is
-  // still re-rendering after the tag field loses focus: retry until it lands.
+  // Under heavy load Firefox can drop these clicks while the rows re-render
+  // after the song field closes: retry until the panel opens and the fragment is back.
   await expect(async () => {
+    if (!(await page.getByRole('button', { name: 'Restaurar' }).isVisible()))
+      await page.getByRole('button', { name: 'Pistas eliminadas (1)' }).click({ timeout: 2000 });
     await page.getByRole('button', { name: 'Restaurar' }).click({ timeout: 2000 });
     await expect(rows).toHaveCount(4, { timeout: 1000 });
   }).toPass();
@@ -66,9 +69,9 @@ async function prepare(page: Page) {
   return rows;
 }
 
-/** Options of the antd Segmented controls in the save panel. */
+/** Options of the antd Segmented controls in the save bar. */
 async function pick(page: Page, label: string) {
-  await page.locator('.export .ant-segmented-item', { hasText: label }).click();
+  await page.locator('.save-bar .ant-segmented-item', { hasText: label }).click();
 }
 
 async function saveZip(page: Page) {
@@ -99,12 +102,11 @@ test('saves a ZIP of WAVs at original quality with the edits applied', async ({ 
 });
 
 test('saves only favorites as MP3 inside a folder per song', async ({ page }) => {
-  test.setTimeout(60_000);
   await prepare(page);
   await pick(page, 'MP3');
-  await pick(page, '192 kbps');
+  await pick(page, '192');
   await expect(page.getByLabel('Normalizar volumen')).toBeChecked();
-  await page.locator('.export').getByLabel('Solo favoritas').check();
+  await page.locator('.save-bar').getByLabel('Solo favoritas').check();
   await page.getByLabel('Una carpeta por canción').check();
 
   const { zip } = await saveZip(page);
@@ -123,7 +125,7 @@ test('saves only favorites as MP3 inside a folder per song', async ({ page }) =>
 test('cancels a save half way', async ({ page }) => {
   await prepare(page);
   await pick(page, 'MP3');
-  await pick(page, '320 kbps');
+  await pick(page, '320');
   await page.getByRole('button', { name: 'Guardar ZIP' }).click();
   await page.getByRole('button', { name: 'Cancelar guardado' }).click();
   await expect(page.getByText('Guardado cancelado.', { exact: false })).toBeVisible();
@@ -139,6 +141,7 @@ test('saves loose files in a folder where the browser allows it', async ({ page,
   });
   await prepare(page);
   await pick(page, 'WAV');
+  await page.getByRole('button', { name: 'Vista previa y más formas de guardar' }).click();
   await page.getByRole('button', { name: 'Guardar en una carpeta' }).click();
   await expect(page.getByText(/guardadas en la carpeta Jamurai_/)).toBeVisible();
   const files = await page.evaluate(async () => {
@@ -158,4 +161,44 @@ test('saves loose files in a folder where the browser allows it', async ({ page,
   });
   expect(files).toHaveLength(3);
   expect(files[1]).toMatch(/^Jamurai_[\d-]+\/[\d-]+ - 02 - Ruta 66 FAVORITA\.wav:\d+$/);
+});
+
+test('names: numbering within songs, own prefix, no favorite text, main folder', async ({ page }) => {
+  await prepare(page);
+  await pick(page, 'WAV');
+  const names = page.locator('.names-panel');
+  await page.locator('.save-bar').getByRole('button', { name: 'Nombres de archivo' }).click();
+  await names.getByLabel('Dentro de cada canción').check();
+  await names.getByLabel('Prefijo común').fill('Los Martes');
+  await names.getByLabel('Texto para favoritas').fill('');
+  await names.getByLabel('Carpeta principal').fill('Ensayo');
+  await expect(names).toContainText('Ejemplo: Ensayo/Los Martes - 01 - Pista 01.wav');
+
+  const { zip } = await saveZip(page);
+  expect([...zip.keys()].filter((n) => !n.endsWith('/'))).toEqual([
+    'Ensayo/Los Martes - 01 - Pista 01.wav',
+    'Ensayo/Los Martes - 01 - Ruta 66.wav',
+    'Ensayo/Los Martes - 02 - Pista 03.wav',
+  ]);
+});
+
+test('saves one track on its own from its row', async ({ page }) => {
+  await prepare(page);
+  await pick(page, 'WAV');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Guardar solo Ruta 66' }).click();
+  const d = await download;
+  expect(d.suggestedFilename()).toMatch(/^\d{4}-\d{2}-\d{2} - 02 - Ruta 66 FAVORITA\.wav$/);
+  const wav = await readFile((await d.path())!);
+  expect(wav.toString('latin1', 0, 4)).toBe('RIFF');
+  expect(wavSeconds(wav)).toBeCloseTo(31, 0); // the join, as one file
+  await expect(page.getByText(/^Guardada /)).toBeVisible();
+});
+
+test('on a phone the options open in a drawer', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 760 });
+  await prepare(page);
+  await expect(page.locator('.save-bar').getByText('Normalizar volumen')).toHaveCount(0);
+  await page.locator('.save-bar').getByRole('button', { name: 'Opciones' }).click();
+  await expect(page.locator('.save-drawer').getByText('Normalizar volumen')).toBeVisible();
 });

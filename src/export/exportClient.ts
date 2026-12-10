@@ -3,7 +3,8 @@ import { OPFS_PREFIX } from './exportProtocol';
 import type { PlanItem } from './naming';
 import type { RenderOptions } from './render';
 
-export type SaveTarget = 'zip' | 'folder';
+/** A ZIP, loose files in a folder, or one track on its own. */
+export type SaveTarget = 'zip' | 'folder' | 'file';
 
 export interface ExportCallbacks {
   onProgress: (ratio: number, remainingSec: number | null, path: string) => void;
@@ -26,6 +27,7 @@ const isAbort = (e: unknown) => e instanceof DOMException && e.name === 'AbortEr
  * Returns null if the person closed the dialog.
  */
 export async function pickDestination(target: SaveTarget, zipName: string): Promise<Destination | null> {
+  const ext = zipName.slice(zipName.lastIndexOf('.'));
   const w = window as unknown as PickerWindow;
   try {
     if (target === 'folder') {
@@ -36,7 +38,14 @@ export async function pickDestination(target: SaveTarget, zipName: string): Prom
       const handle = await w.showSaveFilePicker({
         suggestedName: zipName,
         id: 'jamurai',
-        types: [{ description: 'ZIP', accept: { 'application/zip': ['.zip'] } }],
+        types: [
+          ext === '.zip'
+            ? { description: 'ZIP', accept: { 'application/zip': ['.zip'] } }
+            : {
+                description: ext.slice(1).toUpperCase(),
+                accept: { [ext === '.mp3' ? 'audio/mpeg' : 'audio/wav']: [ext] },
+              },
+        ],
       });
       return { kind: 'file', handle };
     }
@@ -45,7 +54,7 @@ export async function pickDestination(target: SaveTarget, zipName: string): Prom
     throw e;
   }
   if ('storage' in navigator && 'getDirectory' in navigator.storage)
-    return { kind: 'opfs', name: `${OPFS_PREFIX}${Date.now()}.zip` };
+    return { kind: 'opfs', name: `${OPFS_PREFIX}${Date.now()}${ext}` };
   return { kind: 'memory' };
 }
 
@@ -79,6 +88,7 @@ export function startExport(
   options: RenderOptions,
   destination: Destination,
   zipName: string,
+  single: boolean,
   cb: ExportCallbacks,
 ): { cancel: () => void } {
   const worker = new Worker(new URL('./export.worker.ts', import.meta.url), { type: 'module' });
@@ -128,6 +138,7 @@ export function startExport(
     items,
     options,
     destination,
+    single,
     lastModified: Date.now(),
   } satisfies ExportRequest);
   return {

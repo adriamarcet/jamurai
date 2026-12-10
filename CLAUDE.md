@@ -61,7 +61,7 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 | `src/features/editor/Songs.tsx` | Fila "Canciones" y selector de canción de cada pista |
 | `src/features/editor/` | Onda general, lista de pistas, onda con handles y lupa, eliminadas, atajos y sincronización con el análisis |
 | `src/features/analysis/` | Panel de ajustes de corte y panel de análisis/resultado |
-| `src/export/naming.ts` | Plantillas de nombre, subcarpetas por tag, sufijos de repetidos, árbol de vista previa |
+| `src/export/naming.ts` | Nombres de archivo (numeración, prefijo, canción, texto de favoritas, carpeta principal), subcarpetas por canción, sufijos de repetidos, árbol de vista previa |
 | `src/export/loudness.ts` | Medidor de loudness BS.1770 (LUFS integrado) y pico; ganancia de normalización |
 | `src/export/render.ts` | Pista con ganancia y fundidos; WAV a calidad original y MP3 en streaming |
 | `src/export/export.worker.ts`, `exportClient.ts`, `exportProtocol.ts` | Worker de guardado: ZIP o carpeta, progreso, cancelar, destino (archivo elegido, OPFS o memoria) |
@@ -70,8 +70,9 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 | `src/persist/db.ts` | IndexedDB `jamurai`: sesiones y análisis por huella, recientes, límite de 20 |
 | `src/state/persistence.ts` | Guardado automático, ensayos recientes, continuar, importar y comprobar la huella |
 | `src/features/source/Sessions.tsx` | Ensayos recientes, avisos de "elige el audio" y "ya trabajaste en este ensayo" |
-| `src/state/exporter.ts` | Opciones de guardado recordadas y estado del guardado |
-| `src/features/export/ExportPanel.tsx` | Panel "Guardar pistas" |
+| `src/state/exporter.ts` | Opciones de guardado recordadas (con migración de las plantillas antiguas) y estado del guardado |
+| `src/features/export/SaveBar.tsx` | Barra de guardado fija: opciones, Nombres, Guardar ZIP ▴ con vista previa, progreso, panel en móvil |
+| `src/features/export/useSavePlan.ts` | Plan de archivos con las opciones de la barra; guardar una sola pista; descargar `.jamurai` |
 | `src/i18n/` | Configuración de idiomas y traducciones |
 | `src/state/preferences.ts` | Preferencia de tema |
 
@@ -153,18 +154,27 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 
 ## 8. Guardar pistas
 
-1. Panel "Guardar pistas" debajo de la lista, con el resumen (N pistas, duración total, tamaño aproximado). Solo guarda las filas no eliminadas, de handle a handle, con sus fundidos. Una unión es un solo archivo: sus trozos en orden, pegados en seco (cada trozo se decodifica de una pasada).
-2. **Formato**: WAV a la calidad original (mismos bits, coma flotante y frecuencia que el WAV de origen; 16 bit si el origen es comprimido) o MP3 a 128, 192 o 320 kbps (por defecto 320). El MP3 es CBR, mono o estéreo (más de 2 canales se mezclan a estéreo) y a 48 kHz como mucho (96/88,2/192 kHz se reducen a la mitad o la cuarta parte).
+1. **Barra de guardado fija abajo** (sustituye al antiguo panel "Guardar pistas"), visible solo con pistas analizadas; se pega al borde inferior mientras el editor está en pantalla y respeta la zona segura. Arriba, el resumen ("3 pistas · 1:01 · 2,4 MB") y **Guardar ZIP ▴**; debajo, las opciones. Solo guarda las filas no eliminadas, de handle a handle, con sus fundidos. Una unión es un solo archivo: sus trozos en orden, pegados en seco (cada trozo se decodifica de una pasada).
+2. **Formato**: WAV a la calidad original (mismos bits, coma flotante y frecuencia que el WAV de origen; 16 bit si el origen es comprimido; la calidad se ve al lado con un tooltip) o MP3 a 128, 192 o 320 kbps (por defecto 320). El MP3 es CBR, mono o estéreo (más de 2 canales se mezclan a estéreo) y a 48 kHz como mucho (96/88,2/192 kHz se reducen a la mitad o la cuarta parte).
 3. **Normalizar volumen**: por defecto activada en MP3 y desactivada en WAV (se recuerda para cada formato). Mide el loudness integrado de cada pista (BS.1770, puertas de −70 LUFS y −10 LU) y la lleva a **−16 LUFS** sin que el pico pase de **−1 dB**; si no cabe, la pista queda más baja. Sin limitador. Tooltip con la explicación en puntos cortos.
-4. **Solo favoritas** (desactivado si no hay ninguna) y **Una carpeta por canción** (las pistas sin tag van a "Sin canción").
-5. **Fecha del ensayo**: la del chunk `bext` del WAV si existe, si no la fecha de modificación del archivo; editable (no se recuerda).
-6. **Nombres de archivo**: tres plantillas, mostradas con el nombre real de la primera pista. Por defecto `AAAA-MM-DD - NN - Título FAVORITA.ext`; también `NN - Título` y `Título`. Título = tag y nombre escrito ("Ruta 66 - toma lenta"); solo uno si falta el otro o son iguales; "Pista NN" si no hay ninguno. NN es la posición en el ensayo (se mantiene al guardar solo favoritas). Se quitan los caracteres que dan problemas en Windows/macOS/Linux y los repetidos reciben " (2)", " (3)"…
-7. **Vista previa** plegable con el árbol de archivos del ZIP.
+4. **Solo favoritas** (desactivado si no hay ninguna) y **Una carpeta por canción** (las pistas sin canción van a la raíz).
+5. **Fecha del ensayo**: la del chunk `bext` del WAV si existe, si no la fecha de modificación del archivo; editable (no se recuerda). Da nombre al ZIP y es el prefijo por defecto.
+6. **Nombres de archivo ▾** (panel que se abre hacia arriba dentro de la barra, encima de las opciones; Esc lo cierra):
+   - **Numerar**: No / En orden del ensayo (por defecto) / Dentro de cada canción (las pistas sin canción se numeran entre ellas). Siempre 2 dígitos; al guardar solo favoritas se mantienen los números reales.
+   - **Prefijo común**: por defecto la fecha del ensayo; editable o vacío; "Usar la fecha" vuelve a ella.
+   - **Añadir la canción al nombre** (por defecto sí).
+   - **Texto para favoritas**: por defecto "FAVORITA" (en inglés "FAVORITE"); vacío = nada.
+   - **Carpeta principal** opcional, que lo contiene todo.
+   - Resultado `[prefijo - ][NN - ][canción - ]nombre[ FAVORITA].ext`; sin nombre → la canción; sin ninguno → "Pista NN". La canción no se repite si coincide con el nombre. Ejemplo con el nombre real de la primera pista y "Volver a los valores por defecto".
+   - Se quitan los caracteres que dan problemas en Windows/macOS/Linux y los repetidos reciben " (2)", " (3)"…
+   - Se recuerdan entre visitas (`jamurai.export`, versión 1). Las tres plantillas antiguas se migran: "Fecha - Nº - Título" → numerar + prefijo fecha; "Nº - Título" → numerar sin prefijo; "Título" → ni número ni prefijo.
+7. **Guardar ZIP ▴**: botón partido; la flecha despliega hacia arriba, dentro de la barra y justo encima del botón, la **vista previa** (árbol de archivos del ZIP) y debajo **Guardar en una carpeta** (solo donde existe `showDirectoryPicker`, Chrome/Edge: crea dentro una carpeta `Jamurai_AAAA-MM-DD` con los archivos sueltos) y **Descargar proyecto .jamurai**.
 8. **Guardar ZIP** (`Jamurai_AAAA-MM-DD.zip`, sin comprimir porque el audio no gana nada): se escribe en disco mientras se genera, nunca entero en memoria.
    - Chrome/Edge: diálogo "Guardar como" y escritura directa en el archivo elegido.
    - Firefox/Safari: se escribe en el almacenamiento privado del navegador (OPFS) y luego se descarga. Los temporales de más de una hora se borran al guardar de nuevo.
-9. **Guardar en una carpeta** (solo donde existe `showDirectoryPicker`, Chrome/Edge): crea dentro una carpeta `Jamurai_AAAA-MM-DD` con los archivos sueltos.
-10. Todo se hace en un Web Worker, decodificando el original de una pasada por pista (sin saltos, así que sin clics en MP3/AAC). Progreso con el archivo en curso y tiempo restante, y **Cancelar guardado**, que borra lo escrito a medias. Al terminar: "N pistas guardadas en …".
+9. **Guardar** en cada fila (también en las uniones): guarda solo esa pista como archivo suelto (sin ZIP ni carpetas), con el formato, la normalización y el nombre que tendría en el ZIP.
+10. Todo se hace en un Web Worker, decodificando el original de una pasada por trozo (sin saltos, así que sin clics en MP3/AAC). Mientras guarda, la barra muestra el archivo en curso, el progreso, el tiempo restante y **Cancelar guardado**, que borra lo escrito a medias. Al terminar, aviso en la barra: "N pistas guardadas en …" o "Guardada …".
+11. Móvil (< 720 px): la barra muestra el resumen, **Opciones** (abre las opciones en un panel que sube desde abajo) y **Guardar ZIP ▴**.
 
 ## 9. Sesión, ensayos recientes y .jamurai
 
@@ -173,7 +183,7 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 3. Los cortes automáticos sin tocar nunca sustituyen un trabajo guardado del mismo audio.
 4. **Ensayos recientes** en el estado vacío (los 20 últimos, el más reciente primero): nombre, pistas, duración y cuándo se guardó, con **Continuar** y **Olvidar** (con confirmación; no toca el audio). Si el navegador no deja usar IndexedDB (ventana privada), se avisa.
 5. **Continuar** pide el audio ("Elige el audio de «…» para continuar", con nombre y tamaño). Si el archivo no tiene la misma huella: "Este no es el audio de «…»" y no se carga.
-6. **Descargar proyecto .jamurai** (en "Guardar pistas"): JSON con los mismos datos, sin audio ni análisis. Versión de formato **2** (añade `next` a cada pista); los archivos y sesiones guardadas de la versión 1 se leen como pistas sin enlaces. **Abrir proyecto .jamurai** (en recientes) lo lee, valida cada campo (recortes dentro del audio, ajustes en rango, ids únicos, enlaces a pistas que existen, una sola entrada por pista y sin ciclos) y pide el audio igual que Continuar. Errores: no es un .jamurai, versión más nueva, dañado.
+6. **Descargar proyecto .jamurai** (en el desplegable de Guardar ZIP ▴): JSON con los mismos datos, sin audio ni análisis. Versión de formato **2** (añade `next` a cada pista); los archivos y sesiones guardadas de la versión 1 se leen como pistas sin enlaces. **Abrir proyecto .jamurai** (en recientes) lo lee, valida cada campo (recortes dentro del audio, ajustes en rango, ids únicos, enlaces a pistas que existen, una sola entrada por pista y sin ciclos) y pide el audio igual que Continuar. Errores: no es un .jamurai, versión más nueva, dañado.
 
 ## 10. Instalable y sin conexión
 

@@ -1,6 +1,7 @@
 import {
   CaretRightFilled,
   DisconnectOutlined,
+  DownloadOutlined,
   LinkOutlined,
   PauseOutlined,
   ScissorOutlined,
@@ -15,6 +16,8 @@ import { formatClock } from '../../lib/time';
 import { useEditor } from '../../state/editor';
 import { usePlayback } from '../../state/playback';
 import { brokenLink, chainLength, MIN_TRACK_SEC, segmentsOf, toAbsolute, type Track } from '../../state/tracks';
+import { saveTrack } from '../export/useSavePlan';
+import { useExport } from '../../state/exporter';
 import { SongSelect, useSongColor } from './Songs';
 import { JoinWave, segmentColor, TrackWave } from './TrackWave';
 
@@ -233,6 +236,7 @@ export function TrackRow({ track, n }: { track: Track; n: number }) {
   const playing = usePlayback((s) => s.playing && s.trackId === track.id);
   const position = usePlayback((s) => (s.trackId === track.id ? s.position : null));
   const toggle = usePlayback((s) => s.toggle);
+  const saving = useExport((s) => s.run.status === 'running');
   const length = chainLength(segments);
   const at = position !== null ? toAbsolute(segments, position) : null;
   const canSplit = !!at && at.at - at.seg.start >= MIN_TRACK_SEC && at.seg.end - at.at >= MIN_TRACK_SEC;
@@ -323,6 +327,17 @@ export function TrackRow({ track, n }: { track: Track; n: number }) {
         <Checkbox checked={track.fadeOut} onChange={(e) => setFade(track.id, 'fadeOut', e.target.checked)}>
           {t('editor.fadeOut')}
         </Checkbox>
+        <Tooltip title={t('editor.saveOneHelp')}>
+          <Button
+            size="small"
+            icon={<DownloadOutlined />}
+            disabled={saving}
+            aria-label={t('editor.saveOne', { track: label })}
+            onClick={() => void saveTrack(track.id, t)}
+          >
+            {t('editor.save')}
+          </Button>
+        </Tooltip>
         <Button size="small" type="text" danger onClick={removeWithUndo}>
           {t('editor.remove')}
         </Button>

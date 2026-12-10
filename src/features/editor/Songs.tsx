@@ -165,6 +165,7 @@ export function SongSelect({ track }: { track: Track }) {
   const setTag = useEditor((s) => s.setTag);
   const repertoire = useRepertoire((s) => s.tags);
   const [search, setSearch] = useState('');
+  const [open, setOpen] = useState(false);
   const typed = search.trim();
   const remembered = repertoire.filter((r) => !findSong(songs, r));
   const isNew = typed && !findSong(songs, typed) && !findSong(remembered, typed);
@@ -195,6 +196,7 @@ export function SongSelect({ track }: { track: Track }) {
     if (!isNew) return;
     setTag(track.id, typed);
     setSearch('');
+    setOpen(false);
   };
 
   return (
@@ -215,6 +217,8 @@ export function SongSelect({ track }: { track: Track }) {
             .includes(input.toLowerCase()),
       }}
       notFoundContent={null}
+      open={open}
+      onOpenChange={setOpen}
       onChange={(v: string | undefined) => {
         setTag(track.id, v ?? null);
         setSearch('');

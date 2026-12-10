@@ -152,7 +152,10 @@
     "partsHelp": "Elige un trozo para recortarlo.",
     "partTrimHelp": "Recortando el trozo {{n}}.",
     "joinWave": "Onda de {{track}}, unión de {{count}} trozos. Haz clic para poner el cabezal.",
-    "reasonJoin": "{{duration}}, unión quitada"
+    "reasonJoin": "{{duration}}, unión quitada",
+    "save": "Guardar",
+    "saveOne": "Guardar solo {{track}}",
+    "saveOneHelp": "Guarda solo esta pista con las opciones de la barra de abajo."
   },
   "songs": {
     "title": "Canciones",
@@ -199,11 +202,6 @@
     "folderPerTag": "Una carpeta por canción",
     "date": "Fecha del ensayo",
     "names": "Nombres de archivo",
-    "template": {
-      "date-number-title": "Fecha - Nº - Título",
-      "number-title": "Nº - Título",
-      "title": "Título"
-    },
     "preview": "Vista previa: {{name}}",
     "nothing": "No hay pistas que guardar.",
     "saveZip": "Guardar ZIP",
@@ -221,7 +219,28 @@
     "errorHelp": "Comprueba que hay espacio en el disco y vuelve a probar. Detalle: {{message}}",
     "favoriteWord": "FAVORITA",
     "trackWord": "Pista",
-    "noTagFolder": "Sin canción"
+    "more": "Vista previa y más formas de guardar",
+    "options": "Opciones",
+    "doneFile_one": "Guardada {{name}}",
+    "doneFile_other": "Guardada {{name}}",
+    "barSummary_one": "{{count}} pista · {{duration}} · {{size}}",
+    "barSummary_other": "{{count}} pistas · {{duration}} · {{size}}"
+  },
+  "names": {
+    "numbering": "Numerar",
+    "number": {
+      "none": "No",
+      "rehearsal": "En orden del ensayo",
+      "song": "Dentro de cada canción"
+    },
+    "prefix": "Prefijo común",
+    "useDate": "Usar la fecha",
+    "none": "Ninguno",
+    "addSong": "Añadir la canción al nombre",
+    "favoriteText": "Texto para favoritas",
+    "rootFolder": "Carpeta principal",
+    "example": "Ejemplo: {{name}}",
+    "reset": "Volver a los valores por defecto"
   },
   "sessions": {
     "recent": "Ensayos recientes",

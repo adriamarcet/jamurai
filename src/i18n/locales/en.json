@@ -152,7 +152,10 @@
     "partsHelp": "Choose a piece to trim it.",
     "partTrimHelp": "Trimming piece {{n}}.",
     "joinWave": "Waveform of {{track}}, a join of {{count}} pieces. Click to move the playhead.",
-    "reasonJoin": "{{duration}}, removed join"
+    "reasonJoin": "{{duration}}, removed join",
+    "save": "Save",
+    "saveOne": "Save only {{track}}",
+    "saveOneHelp": "Saves only this track with the options of the bar below."
   },
   "songs": {
     "title": "Songs",
@@ -199,11 +202,6 @@
     "folderPerTag": "One folder per song",
     "date": "Rehearsal date",
     "names": "File names",
-    "template": {
-      "date-number-title": "Date - No. - Title",
-      "number-title": "No. - Title",
-      "title": "Title"
-    },
     "preview": "Preview: {{name}}",
     "nothing": "There are no tracks to save.",
     "saveZip": "Save ZIP",
@@ -221,7 +219,28 @@
     "errorHelp": "Check there is free disk space and try again. Details: {{message}}",
     "favoriteWord": "FAVORITE",
     "trackWord": "Track",
-    "noTagFolder": "No song"
+    "more": "Preview and more ways to save",
+    "options": "Options",
+    "doneFile_one": "Saved {{name}}",
+    "doneFile_other": "Saved {{name}}",
+    "barSummary_one": "{{count}} track · {{duration}} · {{size}}",
+    "barSummary_other": "{{count}} tracks · {{duration}} · {{size}}"
+  },
+  "names": {
+    "numbering": "Numbering",
+    "number": {
+      "none": "None",
+      "rehearsal": "In rehearsal order",
+      "song": "Within each song"
+    },
+    "prefix": "Common prefix",
+    "useDate": "Use the date",
+    "none": "None",
+    "addSong": "Add the song to the name",
+    "favoriteText": "Text for favorites",
+    "rootFolder": "Main folder",
+    "example": "Example: {{name}}",
+    "reset": "Back to the defaults"
   },
   "sessions": {
     "recent": "Recent rehearsals",
