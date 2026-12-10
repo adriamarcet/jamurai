@@ -110,6 +110,7 @@
     "remove": "Quitar",
     "handleStart": "Inicio de {{track}}",
     "handleEnd": "Final de {{track}}",
+    "handleHint": "Arrastra para recortar",
     "loupe": "Corte en {{time}}",
     "undo": "Deshacer",
     "redo": "Rehacer",
