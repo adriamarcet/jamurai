@@ -154,6 +154,26 @@
     "joinWave": "Waveform of {{track}}, a join of {{count}} pieces. Click to move the playhead.",
     "reasonJoin": "{{duration}}, removed join"
   },
+  "songs": {
+    "title": "Songs",
+    "empty": "Create the rehearsal’s songs to group and colour their tracks.",
+    "new": "New song",
+    "newTitle": "New song",
+    "create": "Create",
+    "createNamed": "New song “{{name}}”",
+    "typeToCreate": "Type a name and press Enter to create a song.",
+    "name": "Song name",
+    "rename": "Rename",
+    "renameTitle": "Rename “{{name}}”",
+    "delete": "Delete",
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteHelp_one": "Its track is left without a song. You can undo it.",
+    "deleteHelp_other": "Its {{count}} tracks are left without a song. You can undo it.",
+    "options": "Options for “{{name}}”",
+    "count_one": "{{count}} track",
+    "count_other": "{{count}} tracks",
+    "remembered": "From other rehearsals"
+  },
   "common": {
     "cancel": "Cancel"
   },

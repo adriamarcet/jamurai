@@ -54,9 +54,11 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 | `src/state/tracks.ts` | Modelo de pista y operaciones puras: recortar, partir, uniones (cadenas con `next`, enlaces rotos, sin ciclos), quitar, restaurar, renombrar, tag, favorita, fundidos, numeración, deshacer/rehacer |
 | `src/state/editor.ts` | Store de la edición con historial, pista activa, filtros y unión en curso |
 | `src/state/playback.ts` | Reproducción: una pista a la vez, posición, saltos |
+| `src/state/songs.ts` | Canciones del ensayo: crear, renombrar (fusiona si ya existe), borrar, contar, color por orden de creación |
 | `src/state/repertoire.ts` | Tags recordados entre ensayos |
 | `src/audio/rangeReader.ts`, `decode.worker.ts`, `decodeClient.ts` | Decodificación de un tramo concreto bajo demanda, en un worker |
 | `src/audio/player.ts` | Reproductor propio: Web Audio por trozos de 4 s, con fundidos |
+| `src/features/editor/Songs.tsx` | Fila "Canciones" y selector de canción de cada pista |
 | `src/features/editor/` | Onda general, lista de pistas, onda con handles y lupa, eliminadas, atajos y sincronización con el análisis |
 | `src/features/analysis/` | Panel de ajustes de corte y panel de análisis/resultado |
 | `src/export/naming.ts` | Plantillas de nombre, subcarpetas por tag, sufijos de repetidos, árbol de vista previa |
@@ -125,10 +127,10 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 
 ## 7. Revisión y edición
 
-1. **Onda general** del ensayo completo, fija arriba al hacer scroll: cortes como diagonales amarillas, número de cada pista debajo (los trozos de una unión llevan el mismo número con letra: 03a, 03b), pista activa resaltada en azul y cabezal rojo. Clic → activa la pista de ese punto (o la más cercana), pone el cabezal ahí y la lleva a la vista (si suena, sigue sonando desde ahí).
+1. **Onda general** del ensayo completo, fija arriba al hacer scroll: cada pista pintada del color de su canción (azul si no tiene), cortes como diagonales amarillas, número de cada pista debajo (los trozos de una unión llevan el mismo número con letra: 03a, 03b), pista activa resaltada en azul y cabezal rojo. Clic → activa la pista de ese punto (o la más cercana), pone el cabezal ahí y la lleva a la vista (si suena, sigue sonando desde ahí).
 2. **Fila de cada pista** (una unión es una sola fila): número (01, 02… sin huecos, solo filas no eliminadas), nombre, estrella de favorita, icono de enlace (sección 7.7), tag (canción), onda propia, botón escuchar/pausar, tiempo y acciones.
    - Nombre: campo que se guarda con Enter **y al salir del campo**; Esc deshace lo escrito. Vacío = nombre por defecto (el tag, o "Pista NN"). El nombre se usa al guardar.
-   - Tag: uno por pista, con sugerencias del repertorio recordado; se guarda al elegir, con Enter o al salir. Los tags nuevos se recuerdan para próximos ensayos.
+   - Canción (tag): una por fila, en un selector con el punto de color de cada canción del ensayo y, aparte, "De otros ensayos" (el repertorio recordado). Escribir un nombre nuevo y pulsar Enter (o "Nueva canción «…»" al pie de la lista) la crea. La fila con canción lleva el borde izquierdo de su color.
    - Tiempo: "duración al guardar" (de handle a handle) o, si es la pista del cabezal, "posición / duración" con "sonando" o "en pausa".
 3. **Onda de la pista** con el tramo entre handles en color y el resto atenuado; se ve audio vecino a los lados (≥ 5 s) para poder ampliar. El corte original se marca con una línea discontinua si los handles se han movido. Clic en la onda → cabezal ahí.
 4. **Handles** de inicio y final (amarillos, con corte en diagonal): se arrastran con el ratón o el dedo, o con el teclado (foco + ←/→ 0,1 s, Mayús 1 s). Pueden salir del corte original para recuperar audio vecino; mínimo 0,5 s de pista. Si la pista está sonando, al soltar un handle (o tras moverlo con el teclado) vuelve a sonar desde el nuevo inicio, o desde 2 s antes del nuevo final, para oír el corte en tiempo real. Mientras se mueven o tienen el foco, una **lupa** flotante muestra ±2 s alrededor del corte con su tiempo exacto ("Corte en 5:05.4").
@@ -144,9 +146,10 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
    - Modelo: cada pista guarda `next` (la siguiente de su unión o `null`); una unión es una cadena de pistas no eliminadas. El tiempo del cabezal cuenta desde el inicio de la fila.
 8. **Pistas eliminadas (N)**, plegado: las quitadas (una unión quitada es un solo elemento) y los fragmentos cortos, con escuchar y **Restaurar** (vuelve a su sitio en orden del ensayo).
 9. **Deshacer / Rehacer** (botones y ⌘Z / ⌘⇧Z, Ctrl+Z / Ctrl+Mayús+Z / Ctrl+Y) para todas las ediciones. **Resetear** vuelve a los cortes automáticos (con confirmación; se puede deshacer).
-10. **Filtros**: por canción (tag) y "Solo favoritas". Si nada coincide: "Ninguna pista coincide con el filtro" con "Quitar filtro".
-11. **Reproducción**: reproductor propio (Web Audio), una sola pista a la vez, siempre de handle a handle; una unión suena trozo tras trozo, sin huecos. Se decodifica por trozos de 4 s en un worker, nunca la pista entera. No hay URLs `blob:` de audio, así que no hay nada que liberar al quitar pistas o reanalizar.
-12. **Atajos** (fuera de campos de texto y handles): Espacio escuchar/pausar, ←/→ ±5 s, ↑/↓ pista anterior/siguiente (si suena, pasa a sonar la nueva; el foco va a su botón de escuchar).
+10. **Canciones**: fila "Canciones" encima de los filtros con un chip por canción (punto y borde de su color, nombre siempre visible y contador de filas), **Nueva canción** (diálogo con el nombre) y un menú por chip con **Renombrar** (cambia todas sus pistas; si el nombre ya es de otra canción, se fusionan) y **Borrar** (con confirmación; sus pistas quedan sin canción). Todo se deshace con Deshacer. Colores por orden de creación, 8 por tema que se repiten, todos ≥ 3:1 sobre el fondo (test en `src/app/theme.test.ts`). La lista se guarda con la sesión y en el `.jamurai` (`songs`); si falta, se rehace con los tags. Las canciones nuevas se recuerdan en el repertorio para próximos ensayos.
+11. **Filtros**: por canción (tag) y "Solo favoritas". Si nada coincide: "Ninguna pista coincide con el filtro" con "Quitar filtro".
+12. **Reproducción**: reproductor propio (Web Audio), una sola pista a la vez, siempre de handle a handle; una unión suena trozo tras trozo, sin huecos. Se decodifica por trozos de 4 s en un worker, nunca la pista entera. No hay URLs `blob:` de audio, así que no hay nada que liberar al quitar pistas o reanalizar.
+13. **Atajos** (fuera de campos de texto y handles): Espacio escuchar/pausar, ←/→ ±5 s, ↑/↓ pista anterior/siguiente (si suena, pasa a sonar la nueva; el foco va a su botón de escuchar).
 
 ## 8. Guardar pistas
 
@@ -180,7 +183,7 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 
 ## 11. Aspecto y accesibilidad
 
-1. Paleta: Leader `#F4F5F2`, Graphite `#1F2126`, Splice blue `#2B4FC4` / `#7D98F2` (primario y ondas; fuera del recorte `#C3CBE3` / `#3E4763`), Grease pencil `#F0B429` (cortes y handles), Cue red `#D43D2A` / `#F0604D` (cabezal y borrar).
+1. Paleta: Leader `#F4F5F2`, Graphite `#1F2126`, Splice blue `#2B4FC4` / `#7D98F2` (primario y ondas; fuera del recorte `#C3CBE3` / `#3E4763`), Grease pencil `#F0B429` (cortes y handles), Cue red `#D43D2A` / `#F0604D` (cabezal y borrar). Colores propios para los trozos de una unión (4) y para las canciones (8), en `src/app/theme.ts`.
 2. Sin sombras, radios de 4–6 px, cifras tabulares en toda la app.
 3. Foco visible con el color primario. Contraste WCAG AA comprobado con axe en claro y oscuro: texto secundario `#55585F` / `#AEB1B8`, placeholders `#5F6268` / `#9A9DA4`, texto de borrar Cue red (`#F26B59` en oscuro). Tooltips invertidos (Graphite con texto blanco en claro, Leader con texto Graphite en oscuro) que se abren también con el foco del teclado. Con `prefers-reduced-motion` se anulan animaciones y transiciones.
 4. Responsive hasta 360 px: por debajo de 720 px cada pista se apila (número y nombre, onda a todo el ancho, tiempo, acciones).

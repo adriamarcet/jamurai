@@ -7,15 +7,15 @@ import {
   StarFilled,
   StarOutlined,
 } from '@ant-design/icons';
-import { App, AutoComplete, Button, Checkbox, Dropdown, Input, Tooltip, Typography } from 'antd';
+import { App, Button, Checkbox, Dropdown, Input, Tooltip, Typography } from 'antd';
 import { Fragment, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useJamuraiColors } from '../../app/useJamuraiColors';
 import { formatClock } from '../../lib/time';
 import { useEditor } from '../../state/editor';
 import { usePlayback } from '../../state/playback';
-import { useRepertoire } from '../../state/repertoire';
 import { brokenLink, chainLength, MIN_TRACK_SEC, segmentsOf, toAbsolute, type Track } from '../../state/tracks';
+import { SongSelect, useSongColor } from './Songs';
 import { JoinWave, segmentColor, TrackWave } from './TrackWave';
 
 export function useTrackLabel() {
@@ -53,49 +53,6 @@ function NameField({ track, placeholder }: { track: Track; placeholder: string }
           setValue(track.name);
           e.currentTarget.blur();
         }
-      }}
-    />
-  );
-}
-
-function TagField({ track }: { track: Track }) {
-  const { t } = useTranslation();
-  const setTag = useEditor((s) => s.setTag);
-  const repertoire = useRepertoire((s) => s.tags);
-  const [value, setValue] = useState(track.tag ?? '');
-  const [prev, setPrev] = useState(track.tag);
-  if (prev !== track.tag) {
-    setPrev(track.tag);
-    setValue(track.tag ?? '');
-  }
-  const options = useMemo(() => repertoire.map((r) => ({ value: r })), [repertoire]);
-  const save = (v: string) => {
-    if ((v.trim() || null) !== track.tag) setTag(track.id, v);
-  };
-  return (
-    <AutoComplete
-      className="track-tag"
-      size="small"
-      value={value}
-      options={options}
-      placeholder={t('editor.tagPlaceholder')}
-      aria-label={t('editor.tag')}
-      allowClear
-      showSearch={{
-        filterOption: (input, o) =>
-          String(o?.value ?? '')
-            .toLowerCase()
-            .includes(input.toLowerCase()),
-      }}
-      onChange={setValue}
-      onSelect={(v: string) => {
-        setValue(v);
-        save(v);
-      }}
-      onClear={() => save('')}
-      onBlur={() => save(value)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') save(value);
       }}
     />
   );
@@ -231,6 +188,7 @@ export function TrackRow({ track, n }: { track: Track; n: number }) {
   const { t } = useTranslation();
   const label = useTrackLabel()(track, n);
   const colors = useJamuraiColors();
+  const songColor = useSongColor(track.tag);
   const active = useEditor((s) => s.activeId === track.id);
   const linkingThis = useEditor((s) => s.linking?.headId === track.id);
   const tracks = useEditor((s) => s.tracks);
@@ -283,9 +241,10 @@ export function TrackRow({ track, n }: { track: Track; n: number }) {
   return (
     <article
       id={`track-${track.id}`}
-      className={`track-row${active ? ' is-active' : ''}${linkingThis ? ' is-linking' : ''}${joined ? ' is-joined' : ''}`}
+      className={`track-row${active ? ' is-active' : ''}${linkingThis ? ' is-linking' : ''}${joined ? ' is-joined' : ''}${songColor ? ' has-song' : ''}`}
       aria-label={label}
       aria-current={active || undefined}
+      style={songColor ? ({ '--song-color': songColor } as React.CSSProperties) : undefined}
       onFocusCapture={() => setActive(track.id)}
     >
       <div className="track-num" aria-hidden="true">
@@ -307,7 +266,7 @@ export function TrackRow({ track, n }: { track: Track; n: number }) {
           </Tooltip>
           <LinkButton track={track} label={label} broken={broken} />
         </div>
-        <TagField track={track} />
+        <SongSelect track={track} />
       </div>
       <div className="track-wave-area">
         {joined && (

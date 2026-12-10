@@ -35,6 +35,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Analizar ensayo' }).click();
       const rows = page.locator('article.track-row');
       await expect(rows).toHaveCount(3);
+      // A song, so its chip and the coloured row are audited too.
+      await rows.nth(1).getByLabel('Canción', { exact: true }).fill('Ruta 66');
+      await rows.nth(1).getByLabel('Canción', { exact: true }).press('Enter');
+      await expect(page.locator('.song-chip')).toHaveCount(1);
       // A join in progress: the notice, the source row and the targets.
       await rows
         .nth(0)

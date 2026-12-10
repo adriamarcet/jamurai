@@ -312,25 +312,26 @@ export function fadeGain(t: Pick<Track, 'start' | 'end' | 'fadeIn' | 'fadeOut'>,
   return g;
 }
 
-export interface History {
-  past: Track[][];
-  future: Track[][];
+/** Undo history of any snapshot (the editor keeps tracks and songs together). */
+export interface History<T = Track[]> {
+  past: T[];
+  future: T[];
 }
 
 export const HISTORY_LIMIT = 200;
 
-export function commit(history: History, previous: Track[]): History {
+export function commit<T>(history: History<T>, previous: T): History<T> {
   return { past: [...history.past, previous].slice(-HISTORY_LIMIT), future: [] };
 }
 
-export function undo(history: History, current: Track[]): { history: History; tracks: Track[] } | null {
-  const prev = history.past.at(-1);
-  if (!prev) return null;
-  return { tracks: prev, history: { past: history.past.slice(0, -1), future: [current, ...history.future] } };
+export function undo<T>(history: History<T>, current: T): { history: History<T>; value: T } | null {
+  if (history.past.length === 0) return null;
+  const prev = history.past[history.past.length - 1]!;
+  return { value: prev, history: { past: history.past.slice(0, -1), future: [current, ...history.future] } };
 }
 
-export function redo(history: History, current: Track[]): { history: History; tracks: Track[] } | null {
-  const next = history.future[0];
-  if (!next) return null;
-  return { tracks: next, history: { past: [...history.past, current], future: history.future.slice(1) } };
+export function redo<T>(history: History<T>, current: T): { history: History<T>; value: T } | null {
+  if (history.future.length === 0) return null;
+  const next = history.future[0]!;
+  return { value: next, history: { past: [...history.past, current], future: history.future.slice(1) } };
 }

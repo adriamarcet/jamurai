@@ -263,6 +263,10 @@ body {
   border-radius: 6px;
 }
 
+.track-row.has-song {
+  border-inline-start: 4px solid var(--song-color);
+}
+
 .track-row.is-active {
   box-shadow: inset 3px 0 0 var(--ant-color-primary);
 }
@@ -651,4 +655,67 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+
+/* Songs */
+.songs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.songs-title {
+  margin-inline-end: 4px;
+}
+
+.songs-empty {
+  font-size: 13px;
+}
+
+.song-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 2px 1px 10px;
+  background: var(--ant-color-bg-container);
+  border: 1px solid;
+  border-radius: 4px;
+}
+
+.song-chip-count {
+  min-width: 20px;
+  padding-inline: 5px;
+  border-radius: 4px;
+  background: var(--ant-color-fill-secondary);
+  font-size: 13px;
+  text-align: center;
+}
+
+.song-dot {
+  flex: none;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.song-dot.is-empty {
+  border: 1px solid var(--ant-color-border);
+}
+
+.song-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.song-create {
+  text-align: start;
+}
+
+.song-create-hint {
+  display: block;
+  padding: 4px 12px;
+  font-size: 13px;
 }
