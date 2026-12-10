@@ -154,6 +154,26 @@
     "joinWave": "Onda de {{track}}, unión de {{count}} trozos. Haz clic para poner el cabezal.",
     "reasonJoin": "{{duration}}, unión quitada"
   },
+  "songs": {
+    "title": "Canciones",
+    "empty": "Crea las canciones del ensayo para agrupar y colorear sus pistas.",
+    "new": "Nueva canción",
+    "newTitle": "Nueva canción",
+    "create": "Crear",
+    "createNamed": "Nueva canción «{{name}}»",
+    "typeToCreate": "Escribe un nombre y pulsa Enter para crear una canción.",
+    "name": "Nombre de la canción",
+    "rename": "Renombrar",
+    "renameTitle": "Renombrar «{{name}}»",
+    "delete": "Borrar",
+    "deleteTitle": "¿Borrar «{{name}}»?",
+    "deleteHelp_one": "Su pista se queda sin canción. Puedes deshacerlo.",
+    "deleteHelp_other": "Sus {{count}} pistas se quedan sin canción. Puedes deshacerlo.",
+    "options": "Opciones de «{{name}}»",
+    "count_one": "{{count}} pista",
+    "count_other": "{{count}} pistas",
+    "remembered": "De otros ensayos"
+  },
   "common": {
     "cancel": "Cancelar"
   },

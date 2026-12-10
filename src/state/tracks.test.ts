@@ -227,12 +227,12 @@ describe('undo / redo', () => {
       t = step(t);
     }
     const u1 = undo(h, t)!;
-    expect(u1.tracks[2]!.name).toBe('');
-    const u2 = undo(u1.history, u1.tracks)!;
-    expect(u2.tracks[0]!.removed).toBeNull();
-    expect(undo(u2.history, u2.tracks)).toBeNull();
-    const r1 = redo(u2.history, u2.tracks)!;
-    expect(r1.tracks[0]!.removed).toBe('user');
+    expect(u1.value[2]!.name).toBe('');
+    const u2 = undo(u1.history, u1.value)!;
+    expect(u2.value[0]!.removed).toBeNull();
+    expect(undo(u2.history, u2.value)).toBeNull();
+    const r1 = redo(u2.history, u2.value)!;
+    expect(r1.value[0]!.removed).toBe('user');
   });
 
   it('drops the redo stack after a new edit', () => {
@@ -241,7 +241,7 @@ describe('undo / redo', () => {
     h = commit(h, t0);
     const t1 = removeTrack(t0, t0[0]!.id);
     const u = undo(h, t1)!;
-    h = commit(u.history, u.tracks);
+    h = commit(u.history, u.value);
     expect(h.future).toEqual([]);
   });
 });

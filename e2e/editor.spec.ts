@@ -43,6 +43,42 @@ test('renames on blur, marks favorites, tags and filters', async ({ page }) => {
   await expect(rows(page)).toHaveCount(3);
 });
 
+test('songs: created in the row or the bar, coloured, renamed and deleted', async ({ page }) => {
+  await openRehearsal(page);
+  const bar = page.locator('.songs-bar');
+  await bar.getByRole('button', { name: 'Nueva canción' }).click();
+  await page.getByRole('dialog').getByLabel('Nombre de la canción').fill('Intro');
+  await page.getByRole('dialog').getByLabel('Nombre de la canción').press('Enter');
+  await expect(bar.locator('.song-chip')).toHaveText(['Intro0']);
+
+  // Pick it for the first track; type a new one for the second.
+  await rows(page).nth(0).getByLabel('Canción', { exact: true }).click();
+  await page.locator('.ant-select-dropdown:visible .ant-select-item-option', { hasText: 'Intro' }).click();
+  await rows(page).nth(1).getByLabel('Canción', { exact: true }).fill('Ruta 66');
+  await rows(page).nth(1).getByLabel('Canción', { exact: true }).press('Enter');
+  await expect(bar.locator('.song-chip')).toHaveText(['Intro1', 'Ruta 661']);
+  await expect(rows(page).nth(0)).toHaveClass(/has-song/);
+  const border = (i: number) =>
+    rows(page)
+      .nth(i)
+      .evaluate((el) => getComputedStyle(el).borderInlineStartColor);
+  expect(await border(0)).not.toBe(await border(1));
+
+  // Rename: every track of the song follows.
+  await bar.getByRole('button', { name: 'Opciones de «Intro»' }).click();
+  await page.getByRole('menuitem', { name: 'Renombrar' }).dispatchEvent('click');
+  await page.getByRole('dialog').getByLabel('Nombre de la canción').fill('Obertura');
+  await page.getByRole('dialog').getByRole('button', { name: 'Renombrar' }).click();
+  await expect(rows(page).nth(0).locator('.track-tag')).toContainText('Obertura');
+
+  // Delete: its tracks are left without a song.
+  await bar.getByRole('button', { name: 'Opciones de «Ruta 66»' }).click();
+  await page.getByRole('menuitem', { name: 'Borrar' }).dispatchEvent('click');
+  await page.getByRole('dialog').getByRole('button', { name: 'Borrar' }).click();
+  await expect(bar.locator('.song-chip')).toHaveText(['Obertura1']);
+  await expect(rows(page).nth(1)).not.toHaveClass(/has-song/);
+});
+
 test('removes, restores, joins, splits and undoes', async ({ page }) => {
   await openRehearsal(page);
 

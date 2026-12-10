@@ -19,6 +19,7 @@ function doc(id = 'abc', savedAt = 1): SessionDoc {
     audio: { name: 'ensayo.12.dic.wav', size: 1000, fingerprint: id, durationSec: 210 },
     settings: { ...DEFAULT_SETTINGS, thresholdDb: -35 },
     tracks,
+    songs: [],
     exportDate: '2026-12-09',
     savedAt,
   };
@@ -44,6 +45,16 @@ describe('.jamurai', () => {
     d.tracks = link(d.tracks, d.tracks[2]!.id, d.tracks[0]!.id)!;
     const back = parseJamurai(toJamurai(d));
     expect(back.tracks.find((t) => t.start === 70)!.next).toBe(d.tracks[0]!.id);
+  });
+
+  it('keeps the songs in creation order, and rebuilds them from the tags when missing', () => {
+    const d = doc();
+    d.tracks[0] = { ...d.tracks[0]!, tag: 'Ruta 66' };
+    d.songs = ['Intro', 'Ruta 66'];
+    expect(parseJamurai(toJamurai(d)).songs).toEqual(['Intro', 'Ruta 66']);
+    const raw = JSON.parse(toJamurai(d));
+    delete raw.songs;
+    expect(parseJamurai(JSON.stringify(raw)).songs).toEqual(['Ruta 66']);
   });
 
   it('reads version 1 files: tracks without links', () => {

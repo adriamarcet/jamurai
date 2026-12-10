@@ -10,6 +10,7 @@ const toAbsoluteOrNull = (segs: Track[], local: number) => toAbsolute(segs, loca
 import { useCanvas } from './useCanvas';
 import { useEnvelope } from './useEnvelope';
 import { drawWave, timeToX, xToTime } from './wave';
+import { songColor } from '../../state/songs';
 
 /** Rows with their segments: a join is drawn as its parts (3a, 3b…). */
 function rowsOf(tracks: Track[]) {
@@ -25,6 +26,7 @@ export function Overview({ children }: { children?: ReactNode }) {
   const { ref, width, height, dpr } = useCanvas();
   const tracks = useEditor((s) => s.tracks);
   const activeId = useEditor((s) => s.activeId);
+  const songs = useEditor((s) => s.songs);
   const duration = useEditor((s) => s.durationSec);
   const playhead = usePlayback((s) => {
     if (!s.trackId) return null;
@@ -59,6 +61,24 @@ export function Overview({ children }: { children?: ReactNode }) {
       ctx.fillRect(x0, waveH + 1 * dpr, x1 - x0, 3 * dpr);
     }
     drawWave(ctx, data.env, data.scale, 0, duration, width, waveH, c);
+    // Each row in the colour of its song.
+    for (const { seg, row } of segs) {
+      const color = songColor(c.songs, songs, row.head.tag);
+      if (!color) continue;
+      const x0 = Math.floor(timeToX(seg.start, 0, duration, width));
+      const x1 = Math.ceil(timeToX(seg.end, 0, duration, width));
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x0, 0, x1 - x0, waveH);
+      ctx.clip();
+      ctx.clearRect(x0, 0, x1 - x0, waveH);
+      if (row.head.id === activeId) {
+        ctx.fillStyle = c.primary + '1f';
+        ctx.fillRect(x0, 0, x1 - x0, waveH);
+      }
+      drawWave(ctx, data.env, data.scale, 0, duration, width, waveH, { ...c, wave: color });
+      ctx.restore();
+    }
     ctx.strokeStyle = c.cut;
     ctx.lineWidth = 2.5 * dpr;
     ctx.lineCap = 'round';
@@ -86,7 +106,7 @@ export function Overview({ children }: { children?: ReactNode }) {
       ctx.fillStyle = c.cue;
       ctx.fillRect(Math.round(timeToX(playhead, 0, duration, width)), 0, 2 * dpr, waveH);
     }
-  }, [ref, data, width, height, dpr, tracks, activeId, duration, playhead, c]);
+  }, [ref, data, width, height, dpr, tracks, songs, activeId, duration, playhead, c]);
 
   if (!data) return null;
 

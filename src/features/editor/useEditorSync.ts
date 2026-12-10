@@ -30,7 +30,7 @@ export function useEditorSync() {
     const saved = isNewAnalysis ? takeResume() : null;
     if (saved) {
       usePlayback.getState().pause();
-      editor.load(saved.tracks, detectTracks(env, settings), env.durationSec);
+      editor.load(saved.tracks, detectTracks(env, settings), env.durationSec, saved.songs);
     } else if (isNewAnalysis || !hasEdits(editor)) {
       usePlayback.getState().pause();
       editor.init(detectTracks(env, settings), env.durationSec);
