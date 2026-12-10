@@ -1,9 +1,9 @@
 import type { DecodeClient } from './decodeClient';
 import { fadeGain } from '../state/tracks';
 
+/** A track or a join: its segments play one after the other, with dry splices. */
 export interface PlayRegion {
-  start: number;
-  end: number;
+  segments: { start: number; end: number }[];
   fadeIn: boolean;
   fadeOut: boolean;
 }
@@ -11,8 +11,9 @@ export interface PlayRegion {
 const CHUNK_SEC = 4;
 const LOOKAHEAD_SEC = 8;
 
-interface Segment {
+interface Scheduled {
   ctxStart: number;
+  /** Seconds from the start of the region. */
   pos: number;
   dur: number;
 }
@@ -25,7 +26,7 @@ export class Player {
   private ctx: AudioContext | null = null;
   private token = 0;
   private sources: AudioBufferSourceNode[] = [];
-  private segments: Segment[] = [];
+  private segments: Scheduled[] = [];
   private from = 0;
 
   constructor(private readonly decoder: DecodeClient) {}
@@ -45,28 +46,59 @@ export class Player {
     return this.from;
   }
 
+  /** `from` and `position` count seconds from the start of the region. */
   play(region: PlayRegion, from: number, onEnd: () => void): void {
     this.stop();
     const token = ++this.token;
     const ctx = this.context();
-    this.from = Math.max(region.start, Math.min(from, region.end));
+    const total = region.segments.reduce((s, r) => s + r.end - r.start, 0);
+    const fade = { start: 0, end: total, fadeIn: region.fadeIn, fadeOut: region.fadeOut };
+    this.from = Math.max(0, Math.min(from, total));
     let t = this.from;
     let at = ctx.currentTime + 0.05;
 
     const pump = async () => {
-      while (token === this.token && t < region.end - 1e-3) {
+      while (token === this.token && t < total - 1e-3) {
         if (at - ctx.currentTime > LOOKAHEAD_SEC) {
           await new Promise((r) => setTimeout(r, 250));
           continue;
         }
-        const range = await this.decoder.read(t, Math.min(region.end, t + CHUNK_SEC)).catch(() => null);
+        let acc = 0;
+        let i = 0;
+        while (
+          i < region.segments.length - 1 &&
+          t >= acc + region.segments[i]!.end - region.segments[i]!.start - 1e-6
+        ) {
+          acc += region.segments[i]!.end - region.segments[i]!.start;
+          i++;
+        }
+        const seg = region.segments[i]!;
+        const segEnd = acc + seg.end - seg.start;
+        const a = seg.start + (t - acc);
+        const range = await this.decoder.read(a, Math.min(seg.end, a + CHUNK_SEC)).catch(() => null);
         if (token !== this.token) return;
-        if (!range || range.planar[0]!.length === 0) break;
-        const frames = range.planar[0]!.length;
+        if (!range || range.planar[0]!.length === 0) {
+          // Nothing left in this segment: go on with the next one.
+          if (i === region.segments.length - 1) break;
+          t = segEnd;
+          continue;
+        }
+        // The decoder may start a frame early and end a frame late: keep to the segment.
+        const skip = Math.max(0, Math.round((seg.start - range.start) * range.sampleRate));
+        const frames = Math.min(
+          range.planar[0]!.length - skip,
+          Math.max(1, Math.round((seg.end - Math.max(range.start, seg.start)) * range.sampleRate)),
+        );
+        if (frames <= 0) {
+          t = segEnd;
+          continue;
+        }
+        const local = acc + (Math.max(range.start, seg.start) - seg.start);
         const buf = ctx.createBuffer(range.planar.length, frames, range.sampleRate);
-        range.planar.forEach((ch, c) => {
+        range.planar.forEach((full, c) => {
+          const ch = full.subarray(skip, skip + frames);
           if (region.fadeIn || region.fadeOut) {
-            for (let i = 0; i < frames; i++) ch[i]! *= fadeGain(region, range.start + i / range.sampleRate);
+            for (let k = 0; k < frames; k++) ch[k]! *= fadeGain(fade, local + k / range.sampleRate);
           }
           buf.copyToChannel(ch as Float32Array<ArrayBuffer>, c);
         });
@@ -76,16 +108,17 @@ export class Player {
         at = Math.max(at, ctx.currentTime + 0.02);
         src.start(at);
         this.sources.push(src);
-        this.segments.push({ ctxStart: at, pos: range.start, dur: buf.duration });
+        this.segments.push({ ctxStart: at, pos: local, dur: buf.duration });
         src.onended = () => {
           this.sources = this.sources.filter((s) => s !== src);
-          if (token === this.token && this.sources.length === 0 && t >= region.end - 1e-3) {
+          if (token === this.token && this.sources.length === 0 && t >= total - 1e-3) {
             this.token++;
             onEnd();
           }
         };
         at += buf.duration;
-        t = range.start + buf.duration;
+        t = Math.min(segEnd, local + buf.duration);
+        if (segEnd - t < 1e-4) t = segEnd;
       }
     };
     void pump();

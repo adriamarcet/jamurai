@@ -75,9 +75,18 @@ test('removes, restores, joins, splits and undoes', async ({ page }) => {
       return n;
     });
   expect(ink).toBeGreaterThan(100);
-  await page.getByRole('button', { name: 'Unir con la siguiente' }).nth(1).click();
+  // Join the fragment to the song before it: dry splice, no silence in between.
+  await rows(page)
+    .nth(1)
+    .getByRole('button', { name: /^Unir «/ })
+    .click();
+  await rows(page)
+    .nth(2)
+    .getByRole('button', { name: /^Añadir «/ })
+    .click();
+  await page.getByRole('button', { name: 'Hecho' }).click();
   await expect(rows(page)).toHaveCount(3);
-  await expect(rows(page).nth(1).locator('.track-clock')).toHaveText('0:32');
+  await expect(rows(page).nth(1).locator('.track-clock')).toHaveText('0:31');
 
   // Undo the join with the keyboard, redo with the button.
   await page.keyboard.press('ControlOrMeta+z');
@@ -101,6 +110,52 @@ test('removes, restores, joins, splits and undoes', async ({ page }) => {
   // can land where it was a frame earlier. Fire the click on the button itself.
   await confirm.getByRole('button', { name: 'Resetear' }).dispatchEvent('click');
   await expect(confirm).toBeHidden();
+  await expect(rows(page)).toHaveCount(3);
+});
+
+test('joins tracks from anywhere in the order marked, trims a piece and separates', async ({ page }) => {
+  await openRehearsal(page);
+  // Third track first, then the first one: the join takes the place of the third.
+  await rows(page)
+    .nth(2)
+    .getByRole('button', { name: /^Unir «/ })
+    .click();
+  await rows(page)
+    .nth(0)
+    .getByRole('button', { name: /^Añadir «/ })
+    .click();
+  await expect(page.locator('.link-notice')).toContainText('Pista 03 → Pista 01');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.link-notice')).toBeHidden();
+  await expect(rows(page)).toHaveCount(2);
+  await expect(page.locator('.track-num')).toHaveText(['01', '02']);
+  const join = rows(page).nth(1);
+  // 15 s song + margins, then the 20 s song + margins, back to back.
+  await expect(join.locator('.track-clock')).toHaveText('0:36');
+  await expect(join.getByRole('group', { name: '2 trozos' })).toBeVisible();
+
+  // No handles for the whole join; choose a piece to trim it.
+  await expect(join.getByRole('slider')).toHaveCount(0);
+  await join.getByRole('button', { name: /^Trozo 2,/ }).click();
+  const end = join.getByRole('slider', { name: /^Final de trozo 2/ });
+  await end.focus();
+  await page.keyboard.press('Shift+ArrowLeft');
+  await page.keyboard.press('Shift+ArrowLeft');
+  await expect(join.locator('.track-clock')).toHaveText('0:34');
+
+  // Removing one piece leaves a broken link; restoring mends the join.
+  await join.getByRole('button', { name: 'Quitar trozo 2' }).click();
+  await expect(rows(page)).toHaveCount(2);
+  await rows(page)
+    .getByRole('button', { name: /^Enlace roto/ })
+    .click();
+  // The menu can open past the viewport edge in Firefox: fire the click on the item itself.
+  await page.getByRole('menuitem', { name: 'Restaurar pista' }).dispatchEvent('click');
+  await expect(rows(page)).toHaveCount(2);
+  await expect(rows(page).nth(1).locator('.track-clock')).toHaveText('0:34');
+
+  // Scissors: back to two tracks.
+  await rows(page).nth(1).getByRole('button', { name: 'Separar los trozos 1 y 2' }).click();
   await expect(rows(page)).toHaveCount(3);
 });
 

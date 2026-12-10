@@ -44,10 +44,10 @@ export function useShortcuts(enabled: boolean) {
         const next = list[i + (e.key === 'ArrowUp' ? -1 : 1)] ?? (i < 0 ? list[0] : undefined);
         if (!next) return;
         e.preventDefault();
-        if (playback.playing) playback.play(next.id, next.start);
+        if (playback.playing) playback.play(next.id, 0);
         else {
           editor.setActive(next.id);
-          usePlayback.setState({ trackId: next.id, position: next.start });
+          usePlayback.setState({ trackId: next.id, position: 0 });
         }
         // Move focus too, so Space then acts on the new track.
         document

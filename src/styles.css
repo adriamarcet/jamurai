@@ -246,6 +246,7 @@ body {
 
 .track-list {
   display: grid;
+  gap: 10px;
 }
 
 .track-row {
@@ -308,9 +309,48 @@ body {
   width: 100%;
 }
 
-.track-wave {
+.track-wave-area {
   grid-area: wave;
+  display: grid;
+  gap: 6px;
   min-width: 0;
+}
+
+.track-wave {
+  min-width: 0;
+}
+
+/* Joins: one chip per piece, scissors between them. */
+.track-parts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+}
+
+.part-chip .part-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+
+.part-help {
+  font-size: 13px;
+}
+
+.track-link.is-target {
+  color: var(--ant-color-primary);
+}
+
+.track-row.is-linking {
+  border-color: var(--ant-color-primary);
+}
+
+.link-notice {
+  margin-top: 6px;
 }
 
 .track-wave-box {
@@ -404,12 +444,6 @@ body {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 14px;
-}
-
-.join {
-  display: flex;
-  justify-content: center;
-  padding-block: 6px;
 }
 
 .removed-range {

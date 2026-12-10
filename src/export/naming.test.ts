@@ -1,4 +1,4 @@
-import { fromDetected, type Track } from '../state/tracks';
+import { fromDetected, link, type Track } from '../state/tracks';
 import { buildPlan, planTree, sanitize, zipName, type NamingOptions } from './naming';
 
 const words = { favorite: 'FAVORITA', track: 'Pista', noTag: 'Sin canción' };
@@ -69,6 +69,19 @@ describe('file names', () => {
     expect(
       planTree(buildPlan(tracks(), opts({ folderPerTag: true })), 'Jamurai_2026-12-09.zip')[0]!.children,
     ).toHaveLength(2);
+  });
+
+  it('writes a join as one file with its pieces in order, numbered where it starts', () => {
+    const t0 = tracks();
+    const plan = buildPlan(link(t0, t0[0]!.id, t0[3]!.id)!, opts());
+    expect(plan.map((i) => i.path)).toEqual([
+      '2026-12-09 - 01 - Canción 1.mp3',
+      '2026-12-09 - 02 - Ruta 66 FAVORITA.mp3',
+    ]);
+    expect(plan[0]!.segments).toEqual([
+      { start: 0, end: 10 },
+      { start: 40, end: 50 },
+    ]);
   });
 
   it('removes characters that break file systems', () => {

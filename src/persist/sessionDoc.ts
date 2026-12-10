@@ -1,8 +1,12 @@
 import { DEFAULT_SETTINGS, SETTING_LIMITS, sanitizeSetting } from '../audio/silence';
 import type { CutSettings } from '../audio/types';
-import { newId, type Track } from '../state/tracks';
+import { heads, newId, sanitizeLinks, type Track } from '../state/tracks';
 
-export const SESSION_VERSION = 1;
+/**
+ * 2: tracks have `next` (joins of any tracks). Version 1 files are read as
+ * tracks without links (their joins were already one continuous track).
+ */
+export const SESSION_VERSION = 2;
 
 /** Everything needed to pick up a rehearsal again. Never the audio. */
 export interface SessionDoc {
@@ -59,6 +63,7 @@ function parseTrack(v: unknown, durationSec: number): Track {
     fadeIn: v.fadeIn === true,
     fadeOut: v.fadeOut === true,
     removed,
+    next: typeof v.next === 'string' && v.next ? v.next : null,
   };
 }
 
@@ -92,13 +97,14 @@ export function parseJamurai(text: string): SessionDoc {
     ]),
   ) as unknown as CutSettings;
   const ids = new Set<string>();
-  const tracks = raw.tracks.map((t) => {
+  const parsed = raw.tracks.map((t) => {
     const track = parseTrack(t, durationSec);
     if (ids.has(track.id)) track.id = newId();
     ids.add(track.id);
     return track;
   });
-  tracks.sort((x, y) => x.start - y.start);
+  parsed.sort((x, y) => x.origStart - y.origStart || x.start - y.start);
+  const tracks = sanitizeLinks(parsed);
   return {
     format: 'jamurai',
     version: SESSION_VERSION,
@@ -110,3 +116,6 @@ export function parseJamurai(text: string): SessionDoc {
     savedAt: num(raw.savedAt) ? (raw.savedAt as number) : Date.now(),
   };
 }
+
+/** Rows (tracks and joins) of a saved session, for the recent list. */
+export const rowCount = (doc: Pick<SessionDoc, 'tracks'>) => heads(doc.tracks).length;

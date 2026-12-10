@@ -53,7 +53,15 @@ async function prepare(page: Page) {
     await page.getByRole('button', { name: 'Restaurar' }).click({ timeout: 2000 });
     await expect(rows).toHaveCount(4, { timeout: 1000 });
   }).toPass();
-  await page.getByRole('button', { name: 'Unir con la siguiente' }).nth(1).click();
+  await rows
+    .nth(1)
+    .getByRole('button', { name: /^Unir «/ })
+    .click();
+  await rows
+    .nth(2)
+    .getByRole('button', { name: /^Añadir «/ })
+    .click();
+  await page.getByRole('button', { name: 'Hecho' }).click();
   await expect(rows).toHaveCount(3);
   return rows;
 }
@@ -85,7 +93,7 @@ test('saves a ZIP of WAVs at original quality with the edits applied', async ({ 
   ]);
   const [first, second] = [...zip.values()];
   expect(wavSeconds(first!)).toBeCloseTo(18.5, 1); // 20.5 s minus the 2 s trimmed
-  expect(wavSeconds(second!)).toBeCloseTo(32, 0); // song + gap + fragment
+  expect(wavSeconds(second!)).toBeCloseTo(31, 0); // song + fragment, spliced dry
   expect(first!.readUInt16LE(34)).toBe(16);
   expect(first!.readUInt32LE(24)).toBe(22050);
 });
@@ -105,7 +113,7 @@ test('saves only favorites as MP3 inside a folder per song', async ({ page }) =>
     expect.stringMatching(/^Ruta 66\/\d{4}-\d{2}-\d{2} - 02 - Ruta 66 FAVORITA\.mp3$/),
   ]);
   const mp3 = files[0]![1];
-  // About 32 s at 192 kbps, starting with an MPEG audio frame.
+  // About 31 s at 192 kbps, starting with an MPEG audio frame.
   expect(mp3.length).toBeGreaterThan(600_000);
   expect(mp3.length).toBeLessThan(900_000);
   const sync = mp3.indexOf(Buffer.from([0xff]));

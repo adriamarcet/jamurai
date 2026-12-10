@@ -4,7 +4,7 @@ import { useJamuraiColors } from '../../app/useJamuraiColors';
 import { formatClock, formatPrecise } from '../../lib/time';
 import { useEditor } from '../../state/editor';
 import { auditionEdge, cue, usePlayback } from '../../state/playback';
-import { FADE_SEC, MIN_TRACK_SEC, type Track } from '../../state/tracks';
+import { FADE_SEC, MIN_TRACK_SEC, toAbsolute, toLocal, type Track } from '../../state/tracks';
 import { useCanvas } from './useCanvas';
 import { useEnvelope } from './useEnvelope';
 import { drawWave, timeToX } from './wave';
@@ -92,20 +92,50 @@ function drawFades(
   }
 }
 
-export function TrackWave({ track, label }: { track: Track; label: string }) {
+/**
+ * Waveform of one segment with its handles: a single track, or the segment
+ * of a join chosen with its chip. `segments` is the whole row, for the
+ * playhead and the fades at its ends.
+ */
+export function TrackWave({
+  track,
+  head,
+  segments,
+  label,
+  color,
+}: {
+  track: Track;
+  head: Track;
+  segments: Track[];
+  label: string;
+  color?: string;
+}) {
   const { t } = useTranslation();
   const data = useEnvelope();
   const c = useJamuraiColors();
   const { ref, width, height, dpr } = useCanvas();
   const duration = useEditor((s) => s.durationSec);
   const trim = useEditor((s) => s.trim);
-  const playhead = usePlayback((s) => (s.trackId === track.id ? s.position : null));
+  const local = usePlayback((s) => (s.trackId === head.id ? s.position : null));
+  const hit = local !== null ? toAbsolute(segments, local) : null;
+  const playhead = hit && hit.seg.id === track.id ? hit.at : null;
+  const first = segments[0]?.id === track.id;
+  const last = segments.at(-1)?.id === track.id;
   const [drag, setDrag] = useState<{ edge: Edge; value: number } | null>(null);
   const [focused, setFocused] = useState<Edge | null>(null);
   const [t0, t1] = useWindow(track, duration, drag !== null);
   const boxRef = useRef<HTMLDivElement>(null);
 
-  const view = useMemo(() => (drag ? { ...track, [drag.edge]: drag.value } : track), [drag, track]);
+  const view = useMemo(
+    () => ({
+      ...track,
+      fadeIn: first && head.fadeIn,
+      fadeOut: last && head.fadeOut,
+      ...(drag ? { [drag.edge]: drag.value } : {}),
+    }),
+    [drag, track, first, last, head.fadeIn, head.fadeOut],
+  );
+  const colors = useMemo(() => (color ? { ...c, wave: color } : c), [c, color]);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -114,7 +144,7 @@ export function TrackWave({ track, label }: { track: Track; label: string }) {
     canvas.height = height;
     const ctx = canvas.getContext('2d')!;
     ctx.clearRect(0, 0, width, height);
-    drawWave(ctx, data.env, data.scale, t0, t1, width, height, c, view);
+    drawWave(ctx, data.env, data.scale, t0, t1, width, height, colors, view);
     drawFades(ctx, view, t0, t1, width, height, dpr, c);
     // Original cut, when the handles have moved away from it.
     ctx.fillStyle = c.cut + '80';
@@ -127,7 +157,7 @@ export function TrackWave({ track, label }: { track: Track; label: string }) {
       ctx.fillStyle = c.cue;
       ctx.fillRect(Math.round(timeToX(playhead, t0, t1, width)), 0, 2 * dpr, height);
     }
-  }, [ref, data, width, height, dpr, t0, t1, c, view, track.origStart, track.origEnd, playhead]);
+  }, [ref, data, width, height, dpr, t0, t1, c, colors, view, track.origStart, track.origEnd, playhead]);
 
   const timeAt = (clientX: number) => {
     const rect = boxRef.current!.getBoundingClientRect();
@@ -176,7 +206,7 @@ export function TrackWave({ track, label }: { track: Track; label: string }) {
 
   const onWaveClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const at = timeAt(e.clientX);
-    cue(track.id, Math.max(track.start, Math.min(at, track.end)));
+    cue(head.id, toLocal(segments, track.id, Math.max(track.start, Math.min(at, track.end))));
   };
 
   const loupeEdge = drag?.edge ?? focused;
@@ -211,4 +241,82 @@ export function TrackWave({ track, label }: { track: Track; label: string }) {
       </div>
     </div>
   );
+}
+
+/**
+ * A join as one waveform: its segments side by side, each in its own colour,
+ * with a pencil cut at every splice. No handles: each segment is trimmed on
+ * its own after choosing its chip.
+ */
+export function JoinWave({ head, segments, label }: { head: Track; segments: Track[]; label: string }) {
+  const { t } = useTranslation();
+  const data = useEnvelope();
+  const c = useJamuraiColors();
+  const { ref, width, height, dpr } = useCanvas();
+  const playhead = usePlayback((s) => (s.trackId === head.id ? s.position : null));
+  const total = segments.reduce((s, x) => s + x.end - x.start, 0);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas || !data || !width || total <= 0) return;
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d')!;
+    ctx.clearRect(0, 0, width, height);
+    let acc = 0;
+    segments.forEach((seg, i) => {
+      const x0 = Math.round(timeToX(acc, 0, total, width));
+      acc += seg.end - seg.start;
+      const x1 = Math.round(timeToX(acc, 0, total, width));
+      if (x1 <= x0) return;
+      ctx.save();
+      ctx.translate(x0, 0);
+      drawWave(ctx, data.env, data.scale, seg.start, seg.end, x1 - x0, height, {
+        ...c,
+        wave: segmentColor(c, i),
+      });
+      ctx.restore();
+    });
+    drawFades(ctx, { ...head, start: 0, end: total }, 0, total, width, height, dpr, c);
+    ctx.strokeStyle = c.cut;
+    ctx.lineWidth = 2.5 * dpr;
+    ctx.lineCap = 'round';
+    const slant = 5 * dpr;
+    acc = 0;
+    for (const seg of segments.slice(0, -1)) {
+      acc += seg.end - seg.start;
+      const x = timeToX(acc, 0, total, width);
+      ctx.beginPath();
+      ctx.moveTo(x - slant, height);
+      ctx.lineTo(x + slant, 0);
+      ctx.stroke();
+    }
+    if (playhead !== null) {
+      ctx.fillStyle = c.cue;
+      ctx.fillRect(Math.round(timeToX(playhead, 0, total, width)), 0, 2 * dpr, height);
+    }
+  }, [ref, data, width, height, dpr, c, head, segments, total, playhead]);
+
+  const onClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    cue(head.id, Math.max(0, Math.min(total, ((e.clientX - rect.left) / rect.width) * total)));
+  };
+
+  return (
+    <div className="track-wave">
+      <div
+        className="track-wave-box"
+        onClick={onClick}
+        role="img"
+        aria-label={t('editor.joinWave', { track: label, count: segments.length })}
+      >
+        <canvas ref={ref} className="track-wave-canvas" aria-hidden="true" />
+      </div>
+    </div>
+  );
+}
+
+/** Colour of the i-th segment of a join (the chips use the same). */
+export function segmentColor(c: { segments: readonly string[] }, i: number): string {
+  return c.segments[i % c.segments.length]!;
 }

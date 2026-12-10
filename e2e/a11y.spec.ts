@@ -33,10 +33,32 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(await audit(page)).toEqual([]);
 
       await page.getByRole('button', { name: 'Analizar ensayo' }).click();
-      await expect(page.locator('article.track-row')).toHaveCount(3);
+      const rows = page.locator('article.track-row');
+      await expect(rows).toHaveCount(3);
+      // A join in progress: the notice, the source row and the targets.
+      await rows
+        .nth(0)
+        .getByRole('button', { name: /^Unir «/ })
+        .click();
+      await rows
+        .nth(2)
+        .getByRole('button', { name: /^Añadir «/ })
+        .click();
+      await expect(rows).toHaveCount(2);
+      await expect(page.locator('.link-notice')).toBeVisible();
       await page.getByRole('button', { name: 'Pistas eliminadas (1)' }).click();
       await page.locator('.export .ant-collapse-header').click();
       await page.waitForTimeout(600); // let the panels finish opening (fade-in)
+      expect(await audit(page)).toEqual([]);
+
+      // The finished join with one piece chosen for trimming.
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.link-notice')).toBeHidden();
+      await rows
+        .nth(0)
+        .getByRole('button', { name: /^Trozo 2,/ })
+        .click();
+      await expect(rows.nth(0).getByRole('slider', { name: /^Inicio de trozo 2/ })).toBeVisible();
       expect(await audit(page)).toEqual([]);
     });
 

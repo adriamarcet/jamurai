@@ -17,6 +17,8 @@ export const palette = {
     primary: '#2B4FC4', // Splice blue
     cut: '#F0B429', // Grease pencil
     cue: '#D43D2A', // Cue red
+    /** Segments of a join, in order: ≥ 3:1 on the surface. */
+    segments: ['#2B4FC4', '#0F7B6C', '#7A3FB8', '#A5561A'],
   },
   dark: {
     bg: '#1F2126',
@@ -29,6 +31,7 @@ export const palette = {
     primary: '#7D98F2',
     cut: '#F0B429',
     cue: '#F0604D',
+    segments: ['#7D98F2', '#4FC1B0', '#C29BF0', '#E39A5B'],
   },
 } as const;
 

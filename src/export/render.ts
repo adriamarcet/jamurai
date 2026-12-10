@@ -43,13 +43,22 @@ const check = (ctl: Control) => {
 };
 
 export function frameCount(reader: RangeReader, item: PlanItem): number {
-  return Math.round(item.end * reader.sampleRate) - Math.round(item.start * reader.sampleRate);
+  const sr = reader.sampleRate;
+  return item.segments.reduce((n, s) => n + Math.round(s.end * sr) - Math.round(s.start * sr), 0);
+}
+
+/**
+ * The item's audio as it comes from the file: each segment decoded in its
+ * own pass (a join is spliced dry, with no gap and no fade at the splice).
+ */
+async function* source(reader: RangeReader, item: PlanItem): AsyncGenerator<Float32Array[]> {
+  for (const s of item.segments) yield* reader.stream(s.start, s.end);
 }
 
 /** Loudness-normalisation gain for one track, as a linear factor. */
 export async function measureGain(reader: RangeReader, item: PlanItem, ctl: Control): Promise<number> {
   const meter = new LoudnessMeter(reader.sampleRate, reader.channels);
-  for await (const chunk of reader.stream(item.start, item.end)) {
+  for await (const chunk of source(reader, item)) {
     check(ctl);
     meter.push(chunk);
     ctl.tick((chunk[0]?.length ?? 0) / reader.sampleRate);
@@ -65,16 +74,17 @@ export async function* rendered(
   ctl: Control,
 ): AsyncGenerator<Float32Array[]> {
   const sr = reader.sampleRate;
-  const t0 = Math.round(item.start * sr) / sr;
+  // Fades are at the ends of the whole item, on its own timeline.
+  const fade = { start: 0, end: frameCount(reader, item) / sr, fadeIn: item.fadeIn, fadeOut: item.fadeOut };
   let pos = 0;
   const needsFade = item.fadeIn || item.fadeOut;
-  for await (const chunk of reader.stream(item.start, item.end)) {
+  for await (const chunk of source(reader, item)) {
     check(ctl);
     const n = chunk[0]?.length ?? 0;
     if (gain !== 1 || needsFade) {
       const out = chunk.map((c) => new Float32Array(c));
       for (let i = 0; i < n; i++) {
-        const g = needsFade ? gain * fadeGain(item, t0 + (pos + i) / sr) : gain;
+        const g = needsFade ? gain * fadeGain(fade, (pos + i) / sr) : gain;
         if (g !== 1) for (const c of out) c[i]! *= g;
       }
       yield out;

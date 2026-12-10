@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { DEFAULT_SETTINGS } from '../audio/silence';
-import { fromDetected, rename, toggleFavorite } from '../state/tracks';
+import { fromDetected, link, rename, toggleFavorite } from '../state/tracks';
 import { deleteSession, getAnalysis, getSession, listSessions, MAX_SESSIONS, saveAnalysis, saveSession } from './db';
 import { fingerprint } from './fingerprint';
 import { parseJamurai, SESSION_VERSION, SessionDocParseError, toJamurai, type SessionDoc } from './sessionDoc';
@@ -37,6 +37,22 @@ describe('.jamurai', () => {
   it('round-trips names, favorites, cuts, removed tracks and settings', () => {
     const d = doc();
     expect(parseJamurai(toJamurai(d))).toEqual(d);
+  });
+
+  it('keeps joins (links between tracks)', () => {
+    const d = doc();
+    d.tracks = link(d.tracks, d.tracks[2]!.id, d.tracks[0]!.id)!;
+    const back = parseJamurai(toJamurai(d));
+    expect(back.tracks.find((t) => t.start === 70)!.next).toBe(d.tracks[0]!.id);
+  });
+
+  it('reads version 1 files: tracks without links', () => {
+    const raw = JSON.parse(toJamurai(doc()));
+    raw.version = 1;
+    for (const t of raw.tracks) delete t.next;
+    const back = parseJamurai(JSON.stringify(raw));
+    expect(back.version).toBe(SESSION_VERSION);
+    expect(back.tracks.every((t) => t.next === null)).toBe(true);
   });
 
   it('never contains audio, only metadata', () => {

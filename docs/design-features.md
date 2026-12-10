@@ -31,9 +31,15 @@ Fusión de Jamurai (repo React) y la propuesta 0.3.34 del hermano. Se decide fea
 - Fundido de entrada/salida opcional (~0,5 s).
 
 ### 6. Unir y separar pistas
-- Solo pistas consecutivas: botón "Unir con la siguiente" entre dos pistas seguidas → una pista continua que incluye el silencio intermedio.
-- Se deshace con "Partir aquí" (feature 5).
-- NO se incluye el sistema de enlaces arbitrarios de la propuesta (unir trozos no adyacentes, fragmentos editables dentro de una unión, enlaces rotos).
+- Uniones arbitrarias, como en la propuesta del hermano pero simplificadas. Sustituyen a "Unir con la siguiente", que desaparece.
+- Cada fila tiene un icono de enlace. Pulsarlo empieza una unión con esa pista; cada pista que se marca después con su icono se añade **al final**, en el orden de marcado, venga de donde venga del ensayo. Esc o "Hecho" terminan. Un aviso muestra el origen y el orden ("Pista 05 → Pista 02").
+- Empalmes en seco: sin el silencio de en medio y sin fundido.
+- La unión es una sola pista: un número, nombre, canción, favorita y fundidos en los extremos. Ocupa el sitio y el número de la primera pista marcada.
+- En la fila, chips de trozos ("1 · 2 · 3", cada uno con su color en la onda) y unas tijeras entre trozos para separar; "Separar todo" deshace la unión entera.
+- Recorte solo por trozo: al elegir un chip se ve la onda de ese trozo con sus handles. Sin handles para la unión entera.
+- Quitar la unión la manda entera a eliminadas. Quitar un solo trozo deja un enlace roto (icono rojo) y la unión sale como dos pistas; el enlace roto ofrece Restaurar pista, Enlazar con otra o Quitar enlace.
+- Sin ciclos. "Partir aquí" sigue funcionando, también dentro de una unión.
+- Modelo: cada pista guarda la siguiente (`next`); una unión es una cadena de pistas no eliminadas. Así deshacer/rehacer, el guardado automático y el `.jamurai` funcionan igual.
 
 ### 7. Pistas eliminadas y deshacer
 - "Quitar" mueve la pista a la sección "Pistas eliminadas" (plegada por defecto), con escucha y "Restaurar"; incluye los fragmentos <10 s. Restaurar la devuelve a su posición original.
@@ -41,10 +47,12 @@ Fusión de Jamurai (repo React) y la propuesta 0.3.34 del hermano. Se decide fea
 - "Resetear" vuelve a los cortes automáticos originales.
 
 ### 8. Destacadas y tags
-- Estrella por pista (= mejor toma) y un tag por pista (= canción), como la propuesta.
-- Repertorio recordado: los tags creados se guardan en el navegador para próximos ensayos.
-- Filtrar la lista por tag o "solo destacadas".
-- Opción de guardar solo las destacadas.
+- Estrella por pista (= mejor toma) y una canción (tag) por pista.
+- Fila "Canciones" encima de la lista con chips de color: contador de pistas, renombrar (cambia todas sus pistas) y borrar (sus pistas quedan sin canción). Se crean ahí o desde el selector de cada pista ("+ Nueva canción…").
+- Selector por pista con un punto de color; el borde de la fila toma el color de su canción y la onda general se pinta de ese color.
+- Color estable por orden de creación, con contraste AA en claro y oscuro; el nombre siempre visible (nunca solo el color).
+- Repertorio recordado: los nombres de canciones se guardan en el navegador como sugerencias para próximos ensayos.
+- Filtrar la lista por canción o "solo favoritas". Opción de guardar solo las favoritas.
 
 ### 9. Reproductor y onda
 - Onda general del ensayo completo arriba de la lista con marcas de los cortes; clic para saltar y resaltar la pista.
@@ -68,17 +76,25 @@ Fusión de Jamurai (repo React) y la propuesta 0.3.34 del hermano. Se decide fea
 
 ### 11. Guardado
 - Navegadores objetivo: Firefox (Adrià) y Chrome (hermano). Firefox NO tiene selector de carpetas (File System Access API).
-- Opción principal en todos los navegadores: **ZIP en streaming** escrito a disco mientras se genera (sin el límite de 128 MB en memoria), válido para ensayos de 1–2 GB.
-- "Guardar en carpeta" (archivos sueltos) solo se muestra donde el navegador lo soporta (Chrome/Edge); en Firefox no aparece.
-- Subcarpetas por tag (dentro del ZIP o de la carpeta), cancelar guardado a medias, recordar opciones, vista previa del árbol de archivos en panel plegable.
+- **Barra fija abajo**, visible solo con pistas analizadas, que sustituye al panel "Guardar pistas". Las acciones de cada pista se quedan en su fila.
+- Contenido de la barra: resumen (N pistas · duración · tamaño), formato WAV / MP3 128-192-320, Normalizar, Solo favoritas, Carpeta por canción, Nombres ▾, fecha y **Guardar ZIP ▴**: botón partido cuya flecha despliega hacia arriba, pegada al botón, la vista previa (árbol) y debajo "Guardar en una carpeta" (si el navegador lo permite) y "Descargar proyecto .jamurai".
+- Durante el guardado, la barra muestra el progreso y Cancelar.
+- Móvil (< 720 px): resumen + Guardar ZIP ▴; las opciones en un panel que sube desde abajo; respeta la zona segura.
+- Botón "Guardar" en cada fila (también en las uniones) que guarda solo esa pista con las opciones de la barra.
+- **ZIP en streaming** escrito a disco mientras se genera, válido para ensayos de 1–2 GB. "Guardar en carpeta" solo donde el navegador lo soporta (Chrome/Edge).
+- Subcarpeta por canción; las pistas sin canción van a la raíz.
 
 ### 12. Nombres de archivo
-- Plantilla por defecto: `AAAA-MM-DD - NN - <tag o nombre> FAVORITA.ext` (p. ej. `2026-12-09 - 03 - Canción 1 FAVORITA.mp3`). "FAVORITA" solo en pistas destacadas; texto en vez de símbolo ★ para evitar problemas con programas que llevan mal los símbolos.
-- Fecha del ensayo tomada de los metadatos/fecha del archivo original, editable.
-- Numeración de orden con dos dígitos para que el orden alfabético = orden del ensayo. Nombres repetidos reciben sufijo automático.
-- Unos pocos presets de plantilla + vista previa (la de la feature 11).
-- ZIP: `Jamurai_AAAA-MM-DD.zip` (nombre base `Jamurai_`, sustituye a `SplitterJams_`).
-- Descartado: etiqueta de color verde de Finder (macOS). Un navegador no puede poner tags de Finder a un archivo descargado; solo funcionaría con trucos dentro del ZIP (AppleDouble) al descomprimir con la Utilidad de Archivos de Mac, y no en Windows/Linux ni en archivos sueltos. Posible idea futura.
+- Desplegable "Nombres" en la barra de guardado, sin plantillas fijas:
+  - Numerar: no / en orden del ensayo (por defecto) / dentro de cada canción. Siempre 2 dígitos.
+  - Prefijo común: por defecto la fecha del ensayo (de los metadatos o la fecha del archivo), editable.
+  - Añadir la canción al nombre (por defecto sí).
+  - Texto para favoritas: por defecto "FAVORITA" (texto en vez de ★ para evitar problemas); vacío = nada.
+  - Carpeta principal opcional.
+- Resultado: `[prefijo - ][NN - ][canción - ]nombre[ FAVORITA].ext`. Sin nombre → la canción; sin ninguno → "Pista NN".
+- Nombres repetidos reciben sufijo automático. Vista previa en el desplegable de Guardar ZIP.
+- ZIP: `Jamurai_AAAA-MM-DD.zip`.
+- Descartado: etiqueta de color verde de Finder (macOS). Un navegador no puede poner tags de Finder a un archivo descargado.
 
 ## Bugs conocidos a corregir
 Del repo actual (ver CLAUDE.md, secciones [Comportamiento actual]):

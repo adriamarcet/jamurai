@@ -1,16 +1,27 @@
 import {
+  brokenLink,
+  chainLength,
   commit,
   fadeGain,
   fromDetected,
-  joinWithNext,
+  heads,
+  link,
   numbering,
   redo,
+  removeSegment,
   removeTrack,
+  removedGroups,
   rename,
   restoreTrack,
+  sanitizeLinks,
+  segmentsOf,
+  separateAll,
   split,
+  toAbsolute,
+  toLocal,
   trim,
   undo,
+  unlinkAfter,
   visible,
   type History,
   type Track,
@@ -58,20 +69,13 @@ describe('track editing', () => {
     expect(t[2]!.end - t[2]!.start).toBeGreaterThanOrEqual(0.5);
   });
 
-  it('splits at the playhead and joins back', () => {
-    let t = base();
-    const id = t[2]!.id;
-    const s = split(t, id, 120)!;
+  it('splits at the playhead', () => {
+    const t = base();
+    const s = split(t, t[2]!.id, 120)!;
     expect(visible(s).map((x) => [x.start, x.end])).toEqual([
       [0, 60],
       [68, 120],
       [120, 200],
-      [203, 400],
-    ]);
-    t = joinWithNext(s, id)!;
-    expect(visible(t).map((x) => [x.start, x.end])).toEqual([
-      [0, 60],
-      [68, 200],
       [203, 400],
     ]);
   });
@@ -79,18 +83,6 @@ describe('track editing', () => {
   it('refuses to split too close to an edge', () => {
     const t = base();
     expect(split(t, t[0]!.id, 0.2)).toBeNull();
-  });
-
-  it('joins with the next kept track, keeping the silence in between', () => {
-    const t = base();
-    t[0]!.favorite = true;
-    const j = joinWithNext(t, t[0]!.id)!;
-    expect(visible(j).map((x) => [x.start, x.end])).toEqual([
-      [0, 200],
-      [203, 400],
-    ]);
-    expect(visible(j)[0]!.favorite).toBe(true);
-    expect(joinWithNext(j, visible(j)[1]!.id)).toBeNull();
   });
 
   it('trims spaces when renaming', () => {
@@ -107,6 +99,121 @@ describe('track editing', () => {
     expect(fadeGain(tr, 15)).toBe(1);
     expect(fadeGain(tr, 19.75)).toBeCloseTo(0.5);
     expect(fadeGain({ ...tr, fadeIn: false }, 10)).toBe(1);
+  });
+});
+
+const ids = (t: Track[]) => t.map((x) => x.id);
+const rows = (t: Track[]) => heads(t).map((h) => segmentsOf(t, h.id).map((x) => x.start));
+
+describe('joins', () => {
+  it('adds each marked track at the end, in the order marked, from anywhere', () => {
+    let t = base();
+    const [a, , c, d] = ids(t);
+    t = link(t, d!, a!)!; // last track first, then the first one
+    expect(rows(t)).toEqual([[68], [203, 0]]);
+    t = link(t, d!, c!)!;
+    expect(rows(t)).toEqual([[203, 0, 68]]);
+    // One row, numbered where the first marked track was.
+    expect(numbering(t).get(d!)).toBe(1);
+    expect(chainLength(segmentsOf(t, d!))).toBe(197 + 60 + 132);
+  });
+
+  it('keeps the head’s name and takes what it lacks from the rest', () => {
+    let t = base();
+    t = rename(t, t[2]!.id, 'Ruta 66');
+    t[0] = { ...t[0]!, favorite: true, tag: 'Intro' };
+    t = link(t, t[2]!.id, t[0]!.id)!;
+    const head = t.find((x) => x.start === 68)!;
+    expect([head.name, head.tag, head.favorite]).toEqual(['Ruta 66', 'Intro', true]);
+  });
+
+  it('never links a row to itself or to a removed track', () => {
+    const t = base();
+    expect(link(t, t[0]!.id, t[0]!.id)).toBeNull();
+    expect(link(t, t[0]!.id, t[1]!.id)).toBeNull(); // the short fragment is removed
+  });
+
+  it('maps times inside a join to the recording and back', () => {
+    let t = base();
+    t = link(t, t[3]!.id, t[0]!.id)!;
+    const segs = segmentsOf(t, t[3]!.id);
+    expect(toAbsolute(segs, 10)).toMatchObject({ at: 213 });
+    expect(toAbsolute(segs, 200)).toMatchObject({ at: 3 });
+    expect(toLocal(segs, t[0]!.id, 3)).toBe(200);
+  });
+
+  it('separates with the scissors or all at once', () => {
+    let t = base();
+    const [a, , c, d] = ids(t);
+    t = link(link(t, a!, c!)!, a!, d!)!;
+    expect(rows(t)).toEqual([[0, 68, 203]]);
+    const cut = unlinkAfter(t, c!)!;
+    expect(rows(cut)).toEqual([[0, 68], [203]]);
+    expect(rows(separateAll(t, a!)!)).toEqual([[0], [68], [203]]);
+  });
+
+  it('removes a whole join, and restores it in one piece', () => {
+    let t = base();
+    const [a, , c] = ids(t);
+    t = link(t, a!, c!)!;
+    t = removeTrack(t, a!);
+    expect(heads(t).map((h) => h.start)).toEqual([203]);
+    expect(removedGroups(t).map((g) => g.map((x) => x.start))).toEqual([[0, 68], [62]]);
+    t = restoreTrack(t, a!);
+    expect(rows(t)).toEqual([[0, 68], [203]]);
+  });
+
+  it('leaves a broken link when one piece is removed, mended when restored', () => {
+    let t = base();
+    const [a, , c, d] = ids(t);
+    t = link(link(t, a!, c!)!, a!, d!)!;
+    t = removeSegment(t, c!);
+    expect(rows(t)).toEqual([[0], [203]]);
+    expect(brokenLink(t, a!)?.id).toBe(c);
+    expect(brokenLink(t, d!)).toBeNull();
+    t = restoreTrack(t, c!);
+    expect(rows(t)).toEqual([[0, 68, 203]]);
+    expect(brokenLink(t, a!)).toBeNull();
+  });
+
+  it('relinking a broken join drops the old link, and never makes a loop', () => {
+    let t = base();
+    const [a, , c, d] = ids(t);
+    t = link(link(t, a!, c!)!, a!, d!)!;
+    t = removeSegment(t, c!); // a →(c removed)→ d
+    // d now leads its own row; adding a to the end of d must not close a loop through c.
+    t = link(t, d!, a!)!;
+    expect(rows(t)).toEqual([[203, 0]]);
+    t = restoreTrack(t, c!);
+    expect(heads(t).length).toBeGreaterThan(0);
+    for (const h of heads(t)) expect(segmentsOf(t, h.id).length).toBeLessThan(5);
+    expect(
+      rows(t)
+        .flat()
+        .sort((x, y) => x - y),
+    ).toEqual([0, 68, 203]);
+  });
+
+  it('splits inside a join: the rest becomes a row of its own', () => {
+    let t = base();
+    const [a, , c, d] = ids(t);
+    t = link(link(t, d!, a!)!, d!, c!)!; // 203 + 0 + 68
+    t = split(t, a!, 30)!;
+    expect(rows(t)).toEqual([
+      [30, 68],
+      [203, 0],
+    ]);
+  });
+
+  it('cleans links read from a file: unknown targets, two ways in, loops', () => {
+    const t = base().map((x) => ({ ...x }));
+    t[0]!.next = 'nope';
+    t[2]!.next = t[3]!.id;
+    t[3]!.next = t[2]!.id; // loop
+    const clean = sanitizeLinks(t);
+    expect(clean[0]!.next).toBeNull();
+    expect(heads(clean).length).toBe(2);
+    expect(segmentsOf(clean, heads(clean)[1]!.id).length).toBe(2);
   });
 });
 

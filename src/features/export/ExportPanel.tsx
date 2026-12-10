@@ -15,11 +15,12 @@ import {
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { canSaveToFolder, pickDestination, type SaveTarget } from '../../export/exportClient';
-import { buildPlan, isoDate, planTree, TEMPLATES, zipName, type NamingOptions } from '../../export/naming';
+import { buildPlan, isoDate, itemSeconds, planTree, TEMPLATES, zipName, type NamingOptions } from '../../export/naming';
 import { estimateSize, type Bitrate } from '../../export/render';
 import { formatBytes } from '../../lib/format';
 import { formatClock } from '../../lib/time';
 import { useEditor } from '../../state/editor';
+import { heads } from '../../state/tracks';
 import { useExport } from '../../state/exporter';
 import { jamuraiFileName, toJamurai } from '../../persist/sessionDoc';
 import { currentDoc } from '../../state/persistence';
@@ -50,8 +51,8 @@ export function ExportPanel() {
   };
   const plan = buildPlan(tracks, naming);
   const name = zipName(date);
-  const seconds = plan.reduce((s, p) => s + p.end - p.start, 0);
-  const hasFavorites = tracks.some((tr) => tr.favorite && !tr.removed);
+  const seconds = plan.reduce((s, p) => s + itemSeconds(p), 0);
+  const hasFavorites = heads(tracks).some((tr) => tr.favorite);
   const normalize = ex.normalize[ex.format];
   const tree = planTree(plan, name);
 
@@ -62,7 +63,7 @@ export function ExportPanel() {
     bitDepth: info.encoding === 'float' ? 32 : (info.bitDepth ?? 16),
   };
   const size = plan.reduce(
-    (s, p) => s + estimateSize(p.end - p.start, { format: ex.format, bitrate: ex.bitrate, normalize }, wavShape),
+    (s, p) => s + estimateSize(itemSeconds(p), { format: ex.format, bitrate: ex.bitrate, normalize }, wavShape),
     0,
   );
   const running = ex.run.status === 'running';

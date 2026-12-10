@@ -19,6 +19,8 @@ interface EditorState {
   filter: Filter;
   /** Cut settings changed after manual edits: the list is not re-cut until asked. */
   stale: boolean;
+  /** A join being built: the row it grows on and the labels of what was added, in order. */
+  linking: { headId: string; labels: string[] } | null;
 
   init: (detected: DetectedTrack[], durationSec: number) => void;
   /** Pick up saved work: `tracks` as they were, `detected` for "Reset". */
@@ -34,8 +36,13 @@ interface EditorState {
 
   trim: (id: string, edge: { start?: number; end?: number }) => void;
   split: (id: string, at: number) => boolean;
-  joinWithNext: (id: string) => void;
+  startLinking: (headId: string, label: string) => void;
+  addToLink: (targetId: string, label: string) => void;
+  stopLinking: () => void;
+  unlinkAfter: (segId: string) => void;
+  separateAll: (headId: string) => void;
   remove: (id: string) => void;
+  removeSegment: (segId: string) => void;
   restore: (id: string) => void;
   rename: (id: string, name: string) => void;
   setTag: (id: string, tag: string | null) => void;
@@ -54,6 +61,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
   activeId: null,
   filter: { tag: null, favoritesOnly: false },
   stale: false,
+  linking: null,
 
   init: (detected, durationSec) => {
     const tracks = ops.fromDetected(detected);
@@ -63,7 +71,8 @@ export const useEditor = create<EditorState>()((set, get) => ({
       history: EMPTY,
       durationSec,
       stale: false,
-      activeId: ops.visible(tracks)[0]?.id ?? null,
+      linking: null,
+      activeId: ops.heads(tracks)[0]?.id ?? null,
     });
   },
   load: (tracks, detected, durationSec) => {
@@ -73,10 +82,12 @@ export const useEditor = create<EditorState>()((set, get) => ({
       history: EMPTY,
       durationSec,
       stale: false,
-      activeId: ops.visible(tracks)[0]?.id ?? null,
+      linking: null,
+      activeId: ops.heads(tracks)[0]?.id ?? null,
     });
   },
-  clear: () => set({ tracks: [], auto: [], history: EMPTY, durationSec: 0, activeId: null, stale: false }),
+  clear: () =>
+    set({ tracks: [], auto: [], history: EMPTY, durationSec: 0, activeId: null, stale: false, linking: null }),
   markStale: () => set({ stale: true }),
 
   edit: (fn) => {
@@ -88,20 +99,33 @@ export const useEditor = create<EditorState>()((set, get) => ({
   },
   undo: () => {
     const r = ops.undo(get().history, get().tracks);
-    if (r) set(r);
+    if (r) set({ ...r, linking: null });
   },
   redo: () => {
     const r = ops.redo(get().history, get().tracks);
-    if (r) set(r);
+    if (r) set({ ...r, linking: null });
   },
-  resetAll: () => get().edit(() => get().auto),
+  resetAll: () => {
+    set({ linking: null });
+    get().edit(() => get().auto);
+  },
   setActive: (activeId) => set({ activeId }),
   setFilter: (f) => set((s) => ({ filter: { ...s.filter, ...f } })),
 
   trim: (id, edge) => get().edit((t) => ops.trim(t, id, edge, get().durationSec)),
   split: (id, at) => get().edit((t) => ops.split(t, id, at)),
-  joinWithNext: (id) => get().edit((t) => ops.joinWithNext(t, id)),
+  startLinking: (headId, label) => set({ linking: { headId, labels: [label] }, activeId: headId }),
+  addToLink: (targetId, label) => {
+    const linking = get().linking;
+    if (!linking) return;
+    if (get().edit((t) => ops.link(t, linking.headId, targetId)))
+      set({ linking: { ...linking, labels: [...linking.labels, label] } });
+  },
+  stopLinking: () => set({ linking: null }),
+  unlinkAfter: (segId) => get().edit((t) => ops.unlinkAfter(t, segId)),
+  separateAll: (headId) => get().edit((t) => ops.separateAll(t, headId)),
   remove: (id) => get().edit((t) => ops.removeTrack(t, id)),
+  removeSegment: (segId) => get().edit((t) => ops.removeSegment(t, segId)),
   restore: (id) => get().edit((t) => ops.restoreTrack(t, id)),
   rename: (id, name) =>
     get().edit((t) => (t.find((x) => x.id === id)?.name === name.trim() ? null : ops.rename(t, id, name))),
@@ -116,7 +140,14 @@ export const useEditor = create<EditorState>()((set, get) => ({
 
 export const hasEdits = (s: Pick<EditorState, 'history'>) => s.history.past.length > 0;
 
-/** Kept tracks that pass the current filter, in rehearsal order. */
+/** Rows (single tracks and joins, by their head) that pass the current filter, in rehearsal order. */
 export function filtered(tracks: Track[], f: Filter): Track[] {
-  return ops.visible(tracks).filter((t) => (!f.tag || t.tag === f.tag) && (!f.favoritesOnly || t.favorite));
+  return ops.heads(tracks).filter((t) => (!f.tag || t.tag === f.tag) && (!f.favoritesOnly || t.favorite));
 }
+
+// A join being built ends when its row goes away (removed, or joined into another).
+useEditor.subscribe((next, prev) => {
+  const l = next.linking;
+  if (!l || next.tracks === prev.tracks) return;
+  if (!ops.heads(next.tracks).some((h) => h.id === l.headId)) useEditor.setState({ linking: null });
+});

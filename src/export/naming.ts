@@ -1,5 +1,5 @@
 import type { Track } from '../state/tracks';
-import { visible } from '../state/tracks';
+import { heads, segmentsOf } from '../state/tracks';
 
 export type TemplateId = 'date-number-title' | 'number-title' | 'title';
 
@@ -20,11 +20,14 @@ export interface PlanItem {
   trackId: string;
   /** Path inside the ZIP or the chosen folder, with `/` between folders. */
   path: string;
-  start: number;
-  end: number;
+  /** Pieces of the recording, played one after the other (more than one for a join). */
+  segments: { start: number; end: number }[];
   fadeIn: boolean;
   fadeOut: boolean;
 }
+
+/** Length of a file to write, in seconds. */
+export const itemSeconds = (it: Pick<PlanItem, 'segments'>) => it.segments.reduce((s, x) => s + x.end - x.start, 0);
 
 // eslint-disable-next-line no-control-regex -- control characters are exactly what must go
 const FORBIDDEN = /[\\/:*?"<>|\u0000-\u001f\u007f]/g;
@@ -70,13 +73,14 @@ export function fileBase(track: Track, n: number, o: NamingOptions): string {
 }
 
 /**
- * The files to write, in rehearsal order. Numbers follow the rehearsal (all
- * kept tracks), so exporting only favorites keeps their real position.
+ * The files to write, in rehearsal order: one per row (a join is one file).
+ * Numbers follow the rehearsal (all rows), so exporting only favorites keeps
+ * their real position.
  */
 export function buildPlan(tracks: Track[], o: NamingOptions): PlanItem[] {
   const used = new Set<string>();
   const items: PlanItem[] = [];
-  visible(tracks).forEach((track, i) => {
+  heads(tracks).forEach((track, i) => {
     if (o.favoritesOnly && !track.favorite) return;
     const folder = o.folderPerTag ? `${sanitize(track.tag ?? '', o.words.noTag)}/` : '';
     const base = sanitize(fileBase(track, i + 1, o), `${o.words.track} ${i + 1}`);
@@ -86,8 +90,7 @@ export function buildPlan(tracks: Track[], o: NamingOptions): PlanItem[] {
     items.push({
       trackId: track.id,
       path,
-      start: track.start,
-      end: track.end,
+      segments: segmentsOf(tracks, track.id).map((x) => ({ start: x.start, end: x.end })),
       fadeIn: track.fadeIn,
       fadeOut: track.fadeOut,
     });
