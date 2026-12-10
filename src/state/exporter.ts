@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { startExport, type SaveTarget } from '../export/exportClient';
 import type { Destination } from '../export/exportProtocol';
-import type { PlanItem, TemplateId } from '../export/naming';
+import type { Numbering, PlanItem } from '../export/naming';
 import type { Bitrate } from '../export/render';
 
 export type ExportStatus =
@@ -19,7 +19,13 @@ interface ExportPrefs {
   normalize: { wav: boolean; mp3: boolean };
   favoritesOnly: boolean;
   folderPerTag: boolean;
-  template: TemplateId;
+  numbering: Numbering;
+  /** Common prefix; null means the rehearsal date. */
+  prefix: string | null;
+  addSong: boolean;
+  /** Text after favorites; null means the word of the interface language ("FAVORITA"). */
+  favoriteText: string | null;
+  rootFolder: string;
 }
 
 interface ExportState extends ExportPrefs {
@@ -30,6 +36,7 @@ interface ExportState extends ExportPrefs {
   setNormalize: (on: boolean) => void;
   setDate: (d: string | null) => void;
   start: (file: File, items: PlanItem[], destination: Destination, target: SaveTarget, name: string) => void;
+  resetNames: () => void;
   cancel: () => void;
   dismiss: () => void;
 }
@@ -40,8 +47,27 @@ export const DEFAULT_EXPORT: ExportPrefs = {
   normalize: { wav: false, mp3: true },
   favoritesOnly: false,
   folderPerTag: false,
-  template: 'date-number-title',
+  numbering: 'rehearsal',
+  prefix: null,
+  addSong: true,
+  favoriteText: null,
+  rootFolder: '',
 };
+
+const NAME_KEYS = ['numbering', 'prefix', 'addSong', 'favoriteText', 'rootFolder'] as const;
+
+/** Saved options from before the name options (three fixed templates). */
+export function migrateExportPrefs(old: Record<string, unknown>, version: number): Partial<ExportPrefs> {
+  if (version >= 1) return old as Partial<ExportPrefs>;
+  const { template, ...rest } = old;
+  const names: Partial<ExportPrefs> =
+    template === 'number-title'
+      ? { numbering: 'rehearsal', prefix: '' }
+      : template === 'title'
+        ? { numbering: 'none', prefix: '' }
+        : { numbering: 'rehearsal', prefix: null };
+  return { ...(rest as Partial<ExportPrefs>), ...names };
+}
 
 let current: { cancel: () => void } | null = null;
 
@@ -57,35 +83,50 @@ export const useExport = create<ExportState>()(
       start: (file, items, destination, target, name) => {
         const { format, bitrate, normalize } = get();
         set({ run: { status: 'running', ratio: 0, remainingSec: null, path: items[0]?.path ?? '', target } });
-        current = startExport(file, items, { format, bitrate, normalize: normalize[format] }, destination, name, {
-          onProgress: (ratio, remainingSec, path) =>
-            set({ run: { status: 'running', ratio, remainingSec, path, target } }),
-          onDone: () => {
-            current = null;
-            set({ run: { status: 'done', count: items.length, target, name } });
+        current = startExport(
+          file,
+          items,
+          { format, bitrate, normalize: normalize[format] },
+          destination,
+          name,
+          target === 'file',
+          {
+            onProgress: (ratio, remainingSec, path) =>
+              set({ run: { status: 'running', ratio, remainingSec, path, target } }),
+            onDone: () => {
+              current = null;
+              set({ run: { status: 'done', count: items.length, target, name } });
+            },
+            onCancelled: () => {
+              current = null;
+              set({ run: { status: 'cancelled' } });
+            },
+            onError: (message) => {
+              current = null;
+              set({ run: { status: 'error', message } });
+            },
           },
-          onCancelled: () => {
-            current = null;
-            set({ run: { status: 'cancelled' } });
-          },
-          onError: (message) => {
-            current = null;
-            set({ run: { status: 'error', message } });
-          },
-        });
+        );
       },
+      resetNames: () => set(Object.fromEntries(NAME_KEYS.map((k) => [k, DEFAULT_EXPORT[k]]))),
       cancel: () => current?.cancel(),
       dismiss: () => set({ run: { status: 'idle' } }),
     }),
     {
       name: 'jamurai.export',
-      partialize: ({ format, bitrate, normalize, favoritesOnly, folderPerTag, template }) => ({
-        format,
-        bitrate,
-        normalize,
-        favoritesOnly,
-        folderPerTag,
-        template,
+      version: 1,
+      migrate: (old, version) => migrateExportPrefs((old ?? {}) as Record<string, unknown>, version),
+      partialize: (s): ExportPrefs => ({
+        format: s.format,
+        bitrate: s.bitrate,
+        normalize: s.normalize,
+        favoritesOnly: s.favoritesOnly,
+        folderPerTag: s.folderPerTag,
+        numbering: s.numbering,
+        prefix: s.prefix,
+        addSong: s.addSong,
+        favoriteText: s.favoriteText,
+        rootFolder: s.rootFolder,
       }),
     },
   ),

@@ -82,6 +82,7 @@ test('asks before overwriting saved work when the same audio is chosen again', a
 test('moves the work to another browser with a .jamurai project', async ({ page, browser }) => {
   await work(page);
   const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Vista previa y más formas de guardar' }).click();
   await page.getByRole('button', { name: 'Descargar proyecto .jamurai' }).click();
   const d = await download;
   expect(d.suggestedFilename()).toBe('ensayo.12.dic.jamurai');

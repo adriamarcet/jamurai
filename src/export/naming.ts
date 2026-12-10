@@ -1,19 +1,24 @@
 import type { Track } from '../state/tracks';
 import { heads, segmentsOf } from '../state/tracks';
 
-export type TemplateId = 'date-number-title' | 'number-title' | 'title';
-
-export const TEMPLATES: TemplateId[] = ['date-number-title', 'number-title', 'title'];
+export type Numbering = 'none' | 'rehearsal' | 'song';
 
 export interface NamingOptions {
-  template: TemplateId;
-  /** `YYYY-MM-DD` */
-  date: string;
+  /** Number tracks: not at all, in rehearsal order, or within each song. Always two digits. */
+  numbering: Numbering;
+  /** Common prefix (the rehearsal date by default); empty for none. */
+  prefix: string;
+  /** Put the song before the take's name. */
+  addSong: boolean;
+  /** Text after favorite tracks ("FAVORITA"); empty for none. */
+  favoriteText: string;
+  /** Optional folder that holds everything. */
+  rootFolder: string;
   extension: 'wav' | 'mp3';
   favoritesOnly: boolean;
   folderPerTag: boolean;
-  /** Localised words: "FAVORITA", "Pista", "Sin canción". */
-  words: { favorite: string; track: string; noTag: string };
+  /** Localised word for unnamed tracks: "Pista". */
+  words: { track: string };
 }
 
 export interface PlanItem {
@@ -47,43 +52,44 @@ export function zipName(date: string): string {
 }
 
 /**
- * Title of a track in file names: the tag (song) first, then the name typed
- * for that take ("Ruta 66 - toma lenta"); either alone if only one is set
- * or both are the same; "Pista NN" if neither.
+ * Title of a track in file names: its name; with "add the song", the song
+ * first ("Ruta 66 - toma lenta"), only once if both are the same. Without
+ * a name, the song; without either, "Pista NN" (its place in the rehearsal).
  */
-export function titleOf(track: Track, n: number, words: NamingOptions['words']): string {
+export function titleOf(track: Track, n: number, o: Pick<NamingOptions, 'addSong' | 'words'>): string {
   const tag = track.tag?.trim() ?? '';
   const name = track.name.trim();
-  if (tag && name && name.toLowerCase() !== tag.toLowerCase()) return `${tag} - ${name}`;
-  return tag || name || `${words.track} ${String(n).padStart(2, '0')}`;
+  if (o.addSong && tag && name && name.toLowerCase() !== tag.toLowerCase()) return `${tag} - ${name}`;
+  return name || tag || `${o.words.track} ${String(n).padStart(2, '0')}`;
 }
 
-export function fileBase(track: Track, n: number, o: NamingOptions): string {
-  const nn = String(n).padStart(2, '0');
-  const title = titleOf(track, n, o.words);
-  const fav = track.favorite ? ` ${o.words.favorite}` : '';
-  switch (o.template) {
-    case 'date-number-title':
-      return `${o.date} - ${nn} - ${title}${fav}`;
-    case 'number-title':
-      return `${nn} - ${title}${fav}`;
-    case 'title':
-      return `${title}${fav}`;
-  }
+/** `[prefix - ][NN - ][song - ]name[ FAVORITA]`, before cleaning. */
+export function fileBase(track: Track, n: number, nn: number | null, o: NamingOptions): string {
+  const parts = [o.prefix.trim(), nn !== null ? String(nn).padStart(2, '0') : '', titleOf(track, n, o)];
+  const fav = track.favorite && o.favoriteText.trim() ? ` ${o.favoriteText.trim()}` : '';
+  return parts.filter(Boolean).join(' - ') + fav;
 }
 
 /**
  * The files to write, in rehearsal order: one per row (a join is one file).
- * Numbers follow the rehearsal (all rows), so exporting only favorites keeps
- * their real position.
+ * Numbers follow the rehearsal, or the song when numbering within songs
+ * (tracks without a song count among themselves), over all rows: saving
+ * only favorites keeps their real numbers. Tracks without a song stay at
+ * the root when there is a folder per song.
  */
 export function buildPlan(tracks: Track[], o: NamingOptions): PlanItem[] {
   const used = new Set<string>();
   const items: PlanItem[] = [];
+  const perSong = new Map<string, number>();
+  const root = o.rootFolder.trim() ? `${sanitize(o.rootFolder, 'Jamurai')}/` : '';
   heads(tracks).forEach((track, i) => {
+    const songKey = track.tag ?? '';
+    const inSong = (perSong.get(songKey) ?? 0) + 1;
+    perSong.set(songKey, inSong);
     if (o.favoritesOnly && !track.favorite) return;
-    const folder = o.folderPerTag ? `${sanitize(track.tag ?? '', o.words.noTag)}/` : '';
-    const base = sanitize(fileBase(track, i + 1, o), `${o.words.track} ${i + 1}`);
+    const nn = o.numbering === 'none' ? null : o.numbering === 'song' ? inSong : i + 1;
+    const folder = root + (o.folderPerTag && track.tag ? `${sanitize(track.tag, o.words.track)}/` : '');
+    const base = sanitize(fileBase(track, i + 1, nn, o), `${o.words.track} ${String(i + 1).padStart(2, '0')}`);
     let path = `${folder}${base}.${o.extension}`;
     for (let k = 2; used.has(path.toLowerCase()); k++) path = `${folder}${base} (${k}).${o.extension}`;
     used.add(path.toLowerCase());

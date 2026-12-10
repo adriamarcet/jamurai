@@ -15,6 +15,8 @@ export type ExportRequest =
       items: PlanItem[];
       options: RenderOptions;
       destination: Destination;
+      /** One track written as a plain file, not inside a ZIP. */
+      single: boolean;
       lastModified: number;
     }
   | { type: 'cancel' };

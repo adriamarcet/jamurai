@@ -482,42 +482,154 @@ body {
   max-width: 760px;
 }
 
-/* Save tracks */
-.export {
-  display: grid;
-  gap: 16px;
-  padding-top: 24px;
-  border-top: 2px solid var(--ant-color-border);
+/* Save bar: fixed at the bottom while the editor is on screen */
+/* What is scrolled into view (focus, a track) never ends up under the bar. */
+html:has(.save-bar) {
+  scroll-padding-bottom: 160px;
 }
 
-.export-grid {
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  background: var(--ant-color-bg-container);
+  border: 1px solid var(--ant-color-border);
+  border-radius: 6px 6px 0 0;
 }
 
-.export-field {
+.save-bar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'summary button'
+    'options options';
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.save-bar-row > .save-summary {
+  grid-area: summary;
+}
+
+.save-bar-row > .save-options,
+.save-bar-row > .save-options-button {
+  grid-area: options;
+}
+
+.save-bar-row > .save-button {
+  grid-area: button;
+}
+
+.save-summary {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.save-options {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
 }
 
-.export-field .ant-checkbox-wrapper {
+.save-date {
+  width: 120px;
+}
+
+.save-options .ant-checkbox-wrapper {
   margin-inline-start: 0;
 }
 
-.export-field .ant-select,
-.export-field .ant-picker {
-  width: 100%;
+.save-options.is-stacked {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.save-quality {
+  font-size: 13px;
+}
+
+.save-panel {
+  max-height: 50vh;
+  overflow: auto;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ant-color-border-secondary);
+}
+
+/* Right above Save ZIP ▴ */
+.save-panel.is-more {
+  justify-self: end;
+}
+
+.save-more {
+  display: grid;
+  gap: 10px;
+  width: min(440px, 100%);
+}
+
+.save-more-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.save-tree .ant-tree-title {
+  color: var(--ant-color-text);
+}
+
+.save-running {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 14px;
+}
+
+.save-running .ant-progress {
+  grid-column: 1;
+  margin: 0;
+}
+
+.save-running > .ant-btn {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+}
+
+.save-running-time {
+  font-size: 13px;
+}
+
+.names-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  align-items: start;
+  gap: 10px 20px;
+}
+
+.names-field {
+  display: grid;
+  gap: 4px;
+}
+
+.names-panel .ant-checkbox-wrapper {
+  margin-block: 4px;
+}
+
+.names-numbering {
+  display: grid;
+  gap: 4px;
+}
+
+.names-example {
+  font-size: 13px;
+  word-break: break-all;
 }
 
 .export-label {
   color: var(--ant-color-text-secondary);
-}
-
-.export-help {
-  font-size: 13px;
 }
 
 .export-inline {
@@ -530,32 +642,20 @@ body {
   color: var(--ant-color-text-secondary);
 }
 
-.export-preview .ant-tree-title {
-  color: var(--ant-color-text);
-}
-
 .tooltip-list {
   margin: 0;
   padding-inline-start: 18px;
 }
 
-.export-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.export-running {
-  display: grid;
-  gap: 4px;
-}
-
-@media (max-width: 720px) {
-  .export-grid {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 719px) {
+  .save-bar-row {
+    grid-template-areas:
+      'summary summary'
+      'options button';
   }
-  .export-actions .ant-btn {
-    flex: 1 1 100%;
+
+  .save-bar-row > .save-options-button {
+    justify-self: start;
   }
 }
 
