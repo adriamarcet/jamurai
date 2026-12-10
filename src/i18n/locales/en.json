@@ -110,6 +110,7 @@
     "remove": "Remove",
     "handleStart": "Start of {{track}}",
     "handleEnd": "End of {{track}}",
+    "handleHint": "Drag to trim",
     "loupe": "Cut at {{time}}",
     "undo": "Undo",
     "redo": "Redo",

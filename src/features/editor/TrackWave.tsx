@@ -1,3 +1,4 @@
+import { Tooltip } from 'antd';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useJamuraiColors } from '../../app/useJamuraiColors';
@@ -217,23 +218,30 @@ export function TrackWave({
       <div className="track-wave-box" ref={boxRef} onClick={onWaveClick}>
         <canvas ref={ref} className="track-wave-canvas" aria-hidden="true" />
         {(['start', 'end'] as const).map((edge) => (
-          <div
+          <Tooltip
             key={edge}
-            className={`handle handle-${edge}`}
-            style={{ left: pct(view[edge]) }}
-            role="slider"
-            tabIndex={0}
-            aria-label={t(edge === 'start' ? 'editor.handleStart' : 'editor.handleEnd', { track: label })}
-            aria-valuemin={0}
-            aria-valuemax={Math.round(duration)}
-            aria-valuenow={Math.round(view[edge] * 10) / 10}
-            aria-valuetext={formatClock(view[edge])}
-            onPointerDown={onHandleDown(edge)}
-            onKeyDown={onHandleKey(edge)}
-            onFocus={() => setFocused(edge)}
-            onBlur={() => setFocused(null)}
-            onClick={(e) => e.stopPropagation()}
-          />
+            title={t('editor.handleHint')}
+            trigger={['hover']}
+            mouseEnterDelay={0.4}
+            open={drag ? false : undefined}
+          >
+            <div
+              className={`handle handle-${edge}${drag?.edge === edge ? ' dragging' : ''}`}
+              style={{ left: pct(view[edge]) }}
+              role="slider"
+              tabIndex={0}
+              aria-label={t(edge === 'start' ? 'editor.handleStart' : 'editor.handleEnd', { track: label })}
+              aria-valuemin={0}
+              aria-valuemax={Math.round(duration)}
+              aria-valuenow={Math.round(view[edge] * 10) / 10}
+              aria-valuetext={formatClock(view[edge])}
+              onPointerDown={onHandleDown(edge)}
+              onKeyDown={onHandleKey(edge)}
+              onFocus={() => setFocused(edge)}
+              onBlur={() => setFocused(null)}
+              onClick={(e) => e.stopPropagation()}
+            />
+          </Tooltip>
         ))}
         {loupeEdge && (
           <Loupe at={view[loupeEdge]} track={view} left={`clamp(120px, ${pct(view[loupeEdge])}, calc(100% - 120px))`} />

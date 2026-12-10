@@ -210,6 +210,7 @@ test('moves a handle with the mouse and the keyboard, beyond the original cut', 
 
   const h = (await start.boundingBox())!;
   await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
+  await expect(page.getByRole('tooltip', { name: 'Arrastra para recortar' })).toBeVisible();
   await page.mouse.down();
   await page.mouse.move(h.x + 60, h.y + h.height / 2, { steps: 5 });
   await page.mouse.up();

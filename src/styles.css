@@ -370,30 +370,80 @@ body {
   height: 100%;
 }
 
+/*
+ * Trim handle: a thin pencil bracket over the wave ("[" at the start, "]" at
+ * the end, arms pointing at the audio that is kept) with a grip tab in the
+ * middle. It never hides audio, so it can't read as a gap. The hit area is
+ * wider than what is drawn.
+ */
 .handle {
   position: absolute;
-  top: -4px;
-  bottom: -4px;
-  width: 10px;
-  margin-left: -5px;
-  background: var(--ant-color-warning);
-  border: 1px solid var(--ant-color-text);
+  top: -6px;
+  bottom: -6px;
+  width: 24px;
+  margin-left: -12px;
   cursor: ew-resize;
   touch-action: none;
+  z-index: 2;
+  /* A Graphite outline that follows the bracket's shape, for contrast on Leader. */
+  filter: drop-shadow(1px 0 0 var(--handle-edge)) drop-shadow(-1px 0 0 var(--handle-edge))
+    drop-shadow(0 1px 0 var(--handle-edge)) drop-shadow(0 -1px 0 var(--handle-edge));
+  --handle-edge: #1f2126;
+  --handle-arm: 7px;
 }
 
-.handle-start {
-  clip-path: polygon(0 10px, 100% 0, 100% 100%, 0 100%);
+.handle::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--handle-arm);
+  border: 3px solid var(--ant-color-warning);
 }
 
-.handle-end {
-  clip-path: polygon(0 0, 100% 10px, 100% 100%, 0 100%);
+.handle-start::before {
+  left: 10.5px;
+  border-right: 0;
+}
+
+.handle-end::before {
+  right: 10.5px;
+  border-left: 0;
+}
+
+/* Grip tab with two grooves, the part you take hold of. */
+.handle::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+  border-radius: 3px;
+  background:
+    linear-gradient(var(--handle-edge), var(--handle-edge)) 3px 6px / 1px 12px no-repeat,
+    linear-gradient(var(--handle-edge), var(--handle-edge)) 6px 6px / 1px 12px no-repeat,
+    var(--ant-color-warning);
+  transition: transform 0.1s;
+}
+
+.handle:hover,
+.handle:focus-visible,
+.handle.dragging {
+  --handle-arm: 10px;
+}
+
+.handle:hover::after,
+.handle:focus-visible::after,
+.handle.dragging::after {
+  transform: translate(-50%, -50%) scale(1.25);
 }
 
 .handle:focus-visible {
   outline: 2px solid var(--ant-color-primary);
   outline-offset: 2px;
-  clip-path: none;
+  border-radius: 4px;
 }
 
 /* Floating magnifier above the handle being moved; never shifts the layout. */
