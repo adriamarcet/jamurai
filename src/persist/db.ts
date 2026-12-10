@@ -1,5 +1,5 @@
 import type { AnalysisResult } from '../audio/analyzeFile';
-import type { SessionDoc } from './sessionDoc';
+import { parseJamurai, rowCount, type SessionDoc } from './sessionDoc';
 
 /**
  * Sessions live in IndexedDB, keyed by the audio fingerprint: one per
@@ -68,9 +68,16 @@ export async function saveAnalysis(id: string, result: AnalysisResult): Promise<
   await finished(tx);
 }
 
+/** A stored session, brought up to the current format (older versions are migrated on read). */
 export async function getSession(id: string): Promise<SessionDoc | undefined> {
   const db = await open();
-  return done(db.transaction(SESSIONS).objectStore(SESSIONS).get(id) as IDBRequest<SessionDoc | undefined>);
+  const raw = await done(db.transaction(SESSIONS).objectStore(SESSIONS).get(id) as IDBRequest<SessionDoc | undefined>);
+  if (!raw) return undefined;
+  try {
+    return parseJamurai(JSON.stringify(raw));
+  } catch {
+    return undefined;
+  }
 }
 
 export async function getAnalysis(id: string): Promise<AnalysisResult | undefined> {
@@ -97,7 +104,7 @@ export async function listSessions(): Promise<SessionSummary[]> {
       name: d.audio.name,
       size: d.audio.size,
       durationSec: d.audio.durationSec,
-      trackCount: d.tracks.filter((t) => !t.removed).length,
+      trackCount: rowCount(d),
       savedAt: d.savedAt,
     }));
 }

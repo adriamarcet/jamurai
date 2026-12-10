@@ -4,14 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { formatClock } from '../../lib/time';
 import { useEditor } from '../../state/editor';
 import { usePlayback } from '../../state/playback';
-import { removedTracks } from '../../state/tracks';
+import { chainLength, removedGroups } from '../../state/tracks';
 
 export function RemovedTracks() {
   const { t } = useTranslation();
   const tracks = useEditor((s) => s.tracks);
   const restore = useEditor((s) => s.restore);
   const playback = usePlayback();
-  const removed = removedTracks(tracks);
+  const removed = removedGroups(tracks);
   if (removed.length === 0) return null;
 
   return (
@@ -25,9 +25,10 @@ export function RemovedTracks() {
           children: (
             <List
               dataSource={removed}
-              renderItem={(r) => {
+              renderItem={(group) => {
+                const r = group[0]!;
                 const playing = playback.playing && playback.trackId === r.id;
-                const range = `${formatClock(r.start)}–${formatClock(r.end)}`;
+                const range = group.map((g) => `${formatClock(g.start)}–${formatClock(g.end)}`).join(' + ');
                 return (
                   <List.Item
                     actions={[
@@ -45,9 +46,16 @@ export function RemovedTracks() {
                     />
                     <Typography.Text className="removed-range">{range}</Typography.Text>
                     <Typography.Text type="secondary">
-                      {t(r.removed === 'short' ? 'editor.reasonShort' : 'editor.reasonUser', {
-                        duration: formatClock(r.end - r.start),
-                      })}
+                      {t(
+                        r.removed === 'short'
+                          ? 'editor.reasonShort'
+                          : group.length > 1
+                            ? 'editor.reasonJoin'
+                            : 'editor.reasonUser',
+                        {
+                          duration: formatClock(chainLength(group)),
+                        },
+                      )}
                     </Typography.Text>
                   </List.Item>
                 );

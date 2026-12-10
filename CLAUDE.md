@@ -51,8 +51,8 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 | `src/audio/analyzeFile.ts` | Análisis completo de un archivo (WAV o comprimido) por bloques |
 | `src/audio/analysis.worker.ts`, `analysisClient.ts` | Worker de análisis, progreso con tiempo restante y cancelación |
 | `src/state/session.ts` | Archivo elegido, ajustes de corte y estado del análisis |
-| `src/state/tracks.ts` | Modelo de pista y operaciones puras: recortar, partir, unir, quitar, restaurar, renombrar, tag, favorita, fundidos, numeración, deshacer/rehacer |
-| `src/state/editor.ts` | Store de la edición con historial, pista activa y filtros |
+| `src/state/tracks.ts` | Modelo de pista y operaciones puras: recortar, partir, uniones (cadenas con `next`, enlaces rotos, sin ciclos), quitar, restaurar, renombrar, tag, favorita, fundidos, numeración, deshacer/rehacer |
+| `src/state/editor.ts` | Store de la edición con historial, pista activa, filtros y unión en curso |
 | `src/state/playback.ts` | Reproducción: una pista a la vez, posición, saltos |
 | `src/state/repertoire.ts` | Tags recordados entre ensayos |
 | `src/audio/rangeReader.ts`, `decode.worker.ts`, `decodeClient.ts` | Decodificación de un tramo concreto bajo demanda, en un worker |
@@ -64,7 +64,7 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 | `src/export/render.ts` | Pista con ganancia y fundidos; WAV a calidad original y MP3 en streaming |
 | `src/export/export.worker.ts`, `exportClient.ts`, `exportProtocol.ts` | Worker de guardado: ZIP o carpeta, progreso, cancelar, destino (archivo elegido, OPFS o memoria) |
 | `src/persist/fingerprint.ts` | Huella del audio: SHA-256 del tamaño, el primer y el último MB |
-| `src/persist/sessionDoc.ts` | Formato de sesión y `.jamurai` (versión 1), validación al leer |
+| `src/persist/sessionDoc.ts` | Formato de sesión y `.jamurai` (versión 2; lee la 1), validación al leer |
 | `src/persist/db.ts` | IndexedDB `jamurai`: sesiones y análisis por huella, recientes, límite de 20 |
 | `src/state/persistence.ts` | Guardado automático, ensayos recientes, continuar, importar y comprobar la huella |
 | `src/features/source/Sessions.tsx` | Ensayos recientes, avisos de "elige el audio" y "ya trabajaste en este ensayo" |
@@ -125,8 +125,8 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 
 ## 7. Revisión y edición
 
-1. **Onda general** del ensayo completo, fija arriba al hacer scroll: cortes como diagonales amarillas, número de cada pista debajo, pista activa resaltada en azul y cabezal rojo. Clic → activa la pista de ese punto (o la más cercana), pone el cabezal ahí y la lleva a la vista (si suena, sigue sonando desde ahí).
-2. **Fila de cada pista**: número (01, 02… sin huecos, solo pistas no eliminadas), nombre, estrella de favorita, tag (canción), onda propia, botón escuchar/pausar, tiempo y acciones.
+1. **Onda general** del ensayo completo, fija arriba al hacer scroll: cortes como diagonales amarillas, número de cada pista debajo (los trozos de una unión llevan el mismo número con letra: 03a, 03b), pista activa resaltada en azul y cabezal rojo. Clic → activa la pista de ese punto (o la más cercana), pone el cabezal ahí y la lleva a la vista (si suena, sigue sonando desde ahí).
+2. **Fila de cada pista** (una unión es una sola fila): número (01, 02… sin huecos, solo filas no eliminadas), nombre, estrella de favorita, icono de enlace (sección 7.7), tag (canción), onda propia, botón escuchar/pausar, tiempo y acciones.
    - Nombre: campo que se guarda con Enter **y al salir del campo**; Esc deshace lo escrito. Vacío = nombre por defecto (el tag, o "Pista NN"). El nombre se usa al guardar.
    - Tag: uno por pista, con sugerencias del repertorio recordado; se guarda al elegir, con Enter o al salir. Los tags nuevos se recuerdan para próximos ensayos.
    - Tiempo: "duración al guardar" (de handle a handle) o, si es la pista del cabezal, "posición / duración" con "sonando" o "en pausa".
@@ -134,16 +134,23 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 4. **Handles** de inicio y final (amarillos, con corte en diagonal): se arrastran con el ratón o el dedo, o con el teclado (foco + ←/→ 0,1 s, Mayús 1 s). Pueden salir del corte original para recuperar audio vecino; mínimo 0,5 s de pista. Si la pista está sonando, al soltar un handle (o tras moverlo con el teclado) vuelve a sonar desde el nuevo inicio, o desde 2 s antes del nuevo final, para oír el corte en tiempo real. Mientras se mueven o tienen el foco, una **lupa** flotante muestra ±2 s alrededor del corte con su tiempo exacto ("Corte en 5:05.4").
 5. Al **Quitar** una pista (si estaba sonando, se para) sale un aviso "«Pista 02» está en Pistas eliminadas." con **Deshacer** durante 6 s.
 6. Acciones: **Partir aquí** (en el cabezal, a ≥ 0,5 s de los bordes; la segunda mitad empieza sin nombre ni favorita), **Restablecer recorte** (vuelve al corte original), **Fundido de entrada / salida** (0,5 s, suena al escuchar y se aplicará al guardar; se dibuja sobre la onda como una rampa desde el handle, con un ancho mínimo de 28 px para que se vea en pistas largas), **Quitar**.
-7. **Unir con la siguiente** entre cada dos pistas seguidas (oculto mientras hay un filtro): una pista continua con el silencio intermedio. Se deshace con Deshacer o con "Partir aquí".
-8. **Pistas eliminadas (N)**, plegado: las quitadas y los fragmentos cortos, con escuchar y **Restaurar** (vuelve a su sitio en orden del ensayo).
+7. **Uniones** de pistas de cualquier punto del ensayo (sustituyen a "Unir con la siguiente"):
+   - Cada fila tiene un icono de enlace. Pulsarlo empieza una unión con esa pista; el icono de enlace de las demás filas pasa a ser "Añadir «…» al final de la unión", y cada pista marcada se añade al final, en el orden de marcado. Un aviso dentro de la onda general (fija) muestra el orden ("Uniendo: Pista 05 → Pista 02") y **Hecho**; Esc o volver a pulsar el icono del origen también terminan. Cada pista añadida es una edición (se deshace con Deshacer, que además termina la unión en curso).
+   - Empalmes en seco: sin el silencio de en medio y sin fundido. Así suena, se ve y se guarda.
+   - La unión es una sola fila con el número y el sitio de la primera pista marcada. Su nombre, tag, favorita y fundidos son los de esa pista (si le faltan nombre o tag, toma los de las añadidas; favorita si alguna lo era; el fundido de salida, de la última). Los fundidos se aplican solo en los extremos de la unión.
+   - Encima de la onda: chips de trozos ("● 1 ✂ ● 2 ✂ ● 3", con el color de cada trozo en la onda), unas tijeras entre trozos para separarlos y **Separar todo**. Sin chip elegido, la onda muestra la unión entera (trozos seguidos, cada uno de su color, con un corte amarillo en cada empalme) y no tiene handles; al elegir un chip, la onda es la de ese trozo con sus handles, su lupa y **Quitar trozo N**.
+   - **Quitar** quita la unión entera (va a eliminadas como un solo elemento y se restaura entera). **Quitar trozo** deja un enlace roto: la unión se parte en dos filas y la de delante muestra un icono de enlace roto rojo con **Restaurar pista**, **Enlazar con otra** (empieza una unión desde ahí) o **Quitar enlace**. Restaurar el trozo recompone la unión.
+   - Nunca hay ciclos. **Partir aquí** también funciona dentro de una unión: lo que va detrás del cabezal pasa a ser una fila propia.
+   - Modelo: cada pista guarda `next` (la siguiente de su unión o `null`); una unión es una cadena de pistas no eliminadas. El tiempo del cabezal cuenta desde el inicio de la fila.
+8. **Pistas eliminadas (N)**, plegado: las quitadas (una unión quitada es un solo elemento) y los fragmentos cortos, con escuchar y **Restaurar** (vuelve a su sitio en orden del ensayo).
 9. **Deshacer / Rehacer** (botones y ⌘Z / ⌘⇧Z, Ctrl+Z / Ctrl+Mayús+Z / Ctrl+Y) para todas las ediciones. **Resetear** vuelve a los cortes automáticos (con confirmación; se puede deshacer).
 10. **Filtros**: por canción (tag) y "Solo favoritas". Si nada coincide: "Ninguna pista coincide con el filtro" con "Quitar filtro".
-11. **Reproducción**: reproductor propio (Web Audio), una sola pista a la vez, siempre de handle a handle. Se decodifica por trozos de 4 s en un worker, nunca la pista entera. No hay URLs `blob:` de audio, así que no hay nada que liberar al quitar pistas o reanalizar.
+11. **Reproducción**: reproductor propio (Web Audio), una sola pista a la vez, siempre de handle a handle; una unión suena trozo tras trozo, sin huecos. Se decodifica por trozos de 4 s en un worker, nunca la pista entera. No hay URLs `blob:` de audio, así que no hay nada que liberar al quitar pistas o reanalizar.
 12. **Atajos** (fuera de campos de texto y handles): Espacio escuchar/pausar, ←/→ ±5 s, ↑/↓ pista anterior/siguiente (si suena, pasa a sonar la nueva; el foco va a su botón de escuchar).
 
 ## 8. Guardar pistas
 
-1. Panel "Guardar pistas" debajo de la lista, con el resumen (N pistas, duración total, tamaño aproximado). Solo guarda las pistas no eliminadas, de handle a handle, con sus fundidos.
+1. Panel "Guardar pistas" debajo de la lista, con el resumen (N pistas, duración total, tamaño aproximado). Solo guarda las filas no eliminadas, de handle a handle, con sus fundidos. Una unión es un solo archivo: sus trozos en orden, pegados en seco (cada trozo se decodifica de una pasada).
 2. **Formato**: WAV a la calidad original (mismos bits, coma flotante y frecuencia que el WAV de origen; 16 bit si el origen es comprimido) o MP3 a 128, 192 o 320 kbps (por defecto 320). El MP3 es CBR, mono o estéreo (más de 2 canales se mezclan a estéreo) y a 48 kHz como mucho (96/88,2/192 kHz se reducen a la mitad o la cuarta parte).
 3. **Normalizar volumen**: por defecto activada en MP3 y desactivada en WAV (se recuerda para cada formato). Mide el loudness integrado de cada pista (BS.1770, puertas de −70 LUFS y −10 LU) y la lleva a **−16 LUFS** sin que el pico pase de **−1 dB**; si no cabe, la pista queda más baja. Sin limitador. Tooltip con la explicación en puntos cortos.
 4. **Solo favoritas** (desactivado si no hay ninguna) y **Una carpeta por canción** (las pistas sin tag van a "Sin canción").
@@ -158,12 +165,12 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 
 ## 9. Sesión, ensayos recientes y .jamurai
 
-1. **Guardado automático** en IndexedDB, 0,4 s después de cada cambio y al ocultar la pestaña: nombre, tamaño y huella del audio, ajustes de corte, todas las pistas (recortes, partes, uniones, nombres, tags, favoritas, fundidos, eliminadas) y la fecha de guardado elegida. **Nunca el audio**. El análisis (envolvente, ≈ 6 MB por hora) se guarda aparte para continuar sin volver a analizar. El historial de deshacer no se guarda.
+1. **Guardado automático** en IndexedDB, 0,4 s después de cada cambio y al ocultar la pestaña: nombre, tamaño y huella del audio, ajustes de corte, todas las pistas (recortes, partes, uniones y enlaces rotos, nombres, tags, favoritas, fundidos, eliminadas) y la fecha de guardado elegida. **Nunca el audio**. El análisis (envolvente, ≈ 6 MB por hora) se guarda aparte para continuar sin volver a analizar. El historial de deshacer no se guarda.
 2. Huella del audio: SHA-256 del tamaño y del primer y último MB (rápida con archivos de 2 GB). Cambia si el archivo se recorta o se recodifica.
 3. Los cortes automáticos sin tocar nunca sustituyen un trabajo guardado del mismo audio.
 4. **Ensayos recientes** en el estado vacío (los 20 últimos, el más reciente primero): nombre, pistas, duración y cuándo se guardó, con **Continuar** y **Olvidar** (con confirmación; no toca el audio). Si el navegador no deja usar IndexedDB (ventana privada), se avisa.
 5. **Continuar** pide el audio ("Elige el audio de «…» para continuar", con nombre y tamaño). Si el archivo no tiene la misma huella: "Este no es el audio de «…»" y no se carga.
-6. **Descargar proyecto .jamurai** (en "Guardar pistas"): JSON con los mismos datos, sin audio ni análisis. **Abrir proyecto .jamurai** (en recientes) lo lee, valida cada campo (recortes dentro del audio, ajustes en rango, ids únicos) y pide el audio igual que Continuar. Errores: no es un .jamurai, versión más nueva, dañado.
+6. **Descargar proyecto .jamurai** (en "Guardar pistas"): JSON con los mismos datos, sin audio ni análisis. Versión de formato **2** (añade `next` a cada pista); los archivos y sesiones guardadas de la versión 1 se leen como pistas sin enlaces. **Abrir proyecto .jamurai** (en recientes) lo lee, valida cada campo (recortes dentro del audio, ajustes en rango, ids únicos, enlaces a pistas que existen, una sola entrada por pista y sin ciclos) y pide el audio igual que Continuar. Errores: no es un .jamurai, versión más nueva, dañado.
 
 ## 10. Instalable y sin conexión
 

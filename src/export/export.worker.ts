@@ -2,7 +2,7 @@
 import { makeZip } from 'client-zip';
 import { openRangeReader, type RangeReader } from '../audio/rangeReader';
 import type { Destination, ExportRequest, ExportResponse } from './exportProtocol';
-import type { PlanItem } from './naming';
+import { itemSeconds, type PlanItem } from './naming';
 import { Cancelled, measureGain, mp3File, wavFile, type Control, type RenderOptions } from './render';
 
 declare const self: DedicatedWorkerGlobalScope;
@@ -24,7 +24,7 @@ self.onmessage = (e: MessageEvent<ExportRequest>) => {
 };
 
 async function run(file: File, items: PlanItem[], options: RenderOptions, dest: Destination, lastModified: number) {
-  const totalSec = items.reduce((s, it) => s + (it.end - it.start), 0) * (options.normalize ? 2 : 1);
+  const totalSec = items.reduce((s, it) => s + itemSeconds(it), 0) * (options.normalize ? 2 : 1);
   let doneSec = 0;
   let path = items[0]?.path ?? '';
   let lastPost = 0;

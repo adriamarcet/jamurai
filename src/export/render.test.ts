@@ -9,8 +9,7 @@ const ctl = (): Control => ({ cancelled: false, tick: () => {} });
 const item = (o: Partial<PlanItem> = {}): PlanItem => ({
   trackId: 't',
   path: 'x.wav',
-  start: 0.5,
-  end: 2.5,
+  segments: [{ start: 0.5, end: 2.5 }],
   fadeIn: false,
   fadeOut: false,
   ...o,
@@ -49,6 +48,45 @@ describe('WAV export', () => {
     expect(peak(l!.subarray(0, 40))).toBeLessThan(0.01); // fade in starts at silence
     expect(peak(l!.subarray(8000, 9000))).toBeCloseTo(0.25, 1); // 0.5 × gain 0.5
     expect(Math.abs(l![l!.length - 1]!)).toBeLessThan(0.01);
+  });
+
+  it('splices the pieces of a join dry, in the order given', async () => {
+    const { reader } = await source(16);
+    const join = item({
+      segments: [
+        { start: 2, end: 2.5 },
+        { start: 0.5, end: 1 },
+      ],
+    });
+    const { size, stream } = wavFile(reader, join, 1, ctl());
+    const out = await bytesOf(stream);
+    expect(out.length).toBe(size);
+    const fmt = await parseWavHeader(async (o, l) => out.slice(o, o + l), out.length);
+    expect(fmt.frames).toBe(8000);
+    const [l] = decodeFrames(out.subarray(fmt.dataOffset), fmt);
+    const a = (await reader.read(2, 2.5)).planar[0]!;
+    const b = (await reader.read(0.5, 1)).planar[0]!;
+    expect(l!.subarray(0, 4000)).toEqual(a.subarray(0, 4000));
+    expect(l!.subarray(4000)).toEqual(b.subarray(0, 4000));
+  });
+
+  it('fades only at the ends of a join, never at the splice', async () => {
+    const { reader } = await source(16);
+    const join = item({
+      segments: [
+        { start: 0.5, end: 1.5 },
+        { start: 1.5, end: 2.5 },
+      ],
+      fadeIn: true,
+      fadeOut: true,
+    });
+    const out = await bytesOf(wavFile(reader, join, 1, ctl()).stream);
+    const fmt = await parseWavHeader(async (o, l) => out.slice(o, o + l), out.length);
+    const [l] = decodeFrames(out.subarray(fmt.dataOffset), fmt);
+    const peak = (x: Float32Array) => Math.max(...x.map(Math.abs));
+    expect(peak(l!.subarray(0, 40))).toBeLessThan(0.02);
+    expect(peak(l!.subarray(7900, 8100))).toBeGreaterThan(0.45); // full level at the splice
+    expect(Math.abs(l![l!.length - 1]!)).toBeLessThan(0.02);
   });
 
   it('stops when cancelled', async () => {

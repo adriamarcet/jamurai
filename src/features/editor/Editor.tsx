@@ -1,9 +1,9 @@
 import { RedoOutlined, UndoOutlined } from '@ant-design/icons';
 import { Alert, Button, Checkbox, Empty, Popconfirm, Select, Tooltip, Typography } from 'antd';
-import { Fragment, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { filtered, hasEdits, useEditor } from '../../state/editor';
-import { numbering, visible } from '../../state/tracks';
+import { heads, numbering } from '../../state/tracks';
 import { Overview } from './Overview';
 import { RemovedTracks } from './RemovedTracks';
 import { TrackRow } from './TrackRow';
@@ -20,10 +20,10 @@ export function Editor() {
   const canUndo = useEditor((s) => s.history.past.length > 0);
   const canRedo = useEditor((s) => s.history.future.length > 0);
   const edited = useEditor(hasEdits);
-  const { undo, redo, resetAll, setFilter, joinWithNext } = useEditor.getState();
+  const { undo, redo, resetAll, setFilter } = useEditor.getState();
   useShortcuts(true);
 
-  const kept = visible(tracks);
+  const kept = heads(tracks);
   const list = filtered(tracks, filter);
   const nums = numbering(tracks);
   const isFiltering = filter.tag !== null || filter.favoritesOnly;
@@ -77,7 +77,9 @@ export function Editor() {
         />
       )}
 
-      <Overview />
+      <Overview>
+        <LinkNotice />
+      </Overview>
 
       <div className="editor-filters">
         <Select
@@ -104,22 +106,44 @@ export function Editor() {
         </Empty>
       ) : (
         <div className="track-list">
-          {list.map((track, i) => (
-            <Fragment key={track.id}>
-              <TrackRow track={track} n={nums.get(track.id)!} />
-              {!isFiltering && i < list.length - 1 && (
-                <div className="join">
-                  <Button size="small" type="dashed" onClick={() => joinWithNext(track.id)}>
-                    {t('editor.join')}
-                  </Button>
-                </div>
-              )}
-            </Fragment>
+          {list.map((track) => (
+            <TrackRow key={track.id} track={track} n={nums.get(track.id)!} />
           ))}
         </div>
       )}
 
       <RemovedTracks />
     </section>
+  );
+}
+
+/** While a join is being built: what it holds so far, in order, and "Done". Esc ends it too. */
+function LinkNotice() {
+  const { t } = useTranslation();
+  const linking = useEditor((s) => s.linking);
+  const stop = useEditor((s) => s.stopLinking);
+  useEffect(() => {
+    if (!linking) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') stop();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [linking, stop]);
+  if (!linking) return null;
+  return (
+    <Alert
+      className="link-notice"
+      type="info"
+      showIcon
+      role="status"
+      title={t('editor.linking', { order: linking.labels.join(' → ') })}
+      description={t(linking.labels.length > 1 ? 'editor.linkingMore' : 'editor.linkingHelp')}
+      action={
+        <Button size="small" type="primary" onClick={stop}>
+          {t('editor.linkFinish')}
+        </Button>
+      }
+    />
   );
 }
