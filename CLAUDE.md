@@ -54,14 +54,14 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 | `src/state/tracks.ts` | Modelo de pista y operaciones puras: recortar, partir, uniones (cadenas con `next`, enlaces rotos, sin ciclos), quitar, restaurar, renombrar, tag, favorita, fundidos, numeración, deshacer/rehacer |
 | `src/state/editor.ts` | Store de la edición con historial, pista activa, filtros y unión en curso |
 | `src/state/playback.ts` | Reproducción: una pista a la vez, posición, saltos |
-| `src/state/songs.ts` | Canciones del ensayo: crear, renombrar (fusiona si ya existe), borrar, contar, color por orden de creación |
+| `src/state/tags.ts` | Tags del ensayo: crear, renombrar (fusiona si ya existe), borrar, contar, color por orden de creación |
 | `src/state/repertoire.ts` | Tags recordados entre ensayos |
 | `src/audio/rangeReader.ts`, `decode.worker.ts`, `decodeClient.ts` | Decodificación de un tramo concreto bajo demanda, en un worker |
 | `src/audio/player.ts` | Reproductor propio: Web Audio por trozos de 4 s, con fundidos |
-| `src/features/editor/Songs.tsx` | Fila "Canciones" y selector de canción de cada pista |
+| `src/features/editor/Tags.tsx` | Fila "Tags" y selector de tag de cada pista |
 | `src/features/editor/` | Onda general, lista de pistas, onda con handles y lupa, eliminadas, atajos y sincronización con el análisis |
 | `src/features/analysis/` | Panel de ajustes de corte y panel de análisis/resultado |
-| `src/export/naming.ts` | Nombres de archivo (numeración, prefijo, canción, texto de favoritas, carpeta principal), subcarpetas por canción, sufijos de repetidos, árbol de vista previa |
+| `src/export/naming.ts` | Nombres de archivo (numeración, prefijo, tag, texto de favoritas, carpeta principal), carpeta por tag, sufijos de repetidos, árbol de vista previa |
 | `src/export/loudness.ts` | Medidor de loudness BS.1770 (LUFS integrado) y pico; ganancia de normalización |
 | `src/export/render.ts` | Pista con ganancia y fundidos; WAV a calidad original y MP3 en streaming |
 | `src/export/export.worker.ts`, `exportClient.ts`, `exportProtocol.ts` | Worker de guardado: ZIP o carpeta, progreso, cancelar, destino (archivo elegido, OPFS o memoria) |
@@ -128,10 +128,10 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 
 ## 7. Revisión y edición
 
-1. **Onda general** del ensayo completo, fija arriba al hacer scroll: cada pista pintada del color de su canción (azul si no tiene), cortes como diagonales amarillas, número de cada pista debajo (los trozos de una unión llevan el mismo número con letra: 03a, 03b), pista activa resaltada en azul y cabezal rojo. Clic → activa la pista de ese punto (o la más cercana), pone el cabezal ahí y la lleva a la vista (si suena, sigue sonando desde ahí).
-2. **Fila de cada pista** (una unión es una sola fila): número (01, 02… sin huecos, solo filas no eliminadas), nombre, estrella de favorita, icono de enlace (sección 7.7), tag (canción), onda propia, botón escuchar/pausar, tiempo y acciones.
-   - Nombre: campo que se guarda con Enter **y al salir del campo**; Esc deshace lo escrito. Vacío = nombre por defecto (el tag, o "Pista NN"). El nombre se usa al guardar.
-   - Canción (tag): una por fila, en un selector con el punto de color de cada canción del ensayo y, aparte, "De otros ensayos" (el repertorio recordado). Escribir un nombre nuevo y pulsar Enter (o "Nueva canción «…»" al pie de la lista) la crea. La fila con canción lleva el borde izquierdo de su color.
+1. **Onda general** del ensayo completo, fija arriba al hacer scroll: cada pista pintada del color de su tag (azul si no tiene), cortes como diagonales amarillas, número de cada pista debajo (los trozos de una unión llevan el mismo número con letra: 03a, 03b), pista activa resaltada en azul y cabezal rojo. Clic → activa la pista de ese punto (o la más cercana), pone el cabezal ahí y la lleva a la vista (si suena, sigue sonando desde ahí).
+2. **Fila de cada pista** (una unión es una sola fila): número (01, 02… sin huecos, solo filas no eliminadas), nombre, estrella de favorita, icono de enlace (sección 7.7), tag, onda propia, botón escuchar/pausar, tiempo y acciones.
+   - Nombre: campo que se guarda con Enter **y al salir del campo**; Esc deshace lo escrito. Vacío = "Pista NN". **El tag nunca se usa como nombre**: nombre y tag se editan por separado. El nombre se usa al guardar.
+   - Tag: uno por fila (para canciones, solos o lo que quieras), en un selector con el punto de color de cada tag del ensayo y, aparte, "Tags de otros ensayos" (el repertorio recordado). Escribir un nombre nuevo y pulsar Enter (o "Nuevo tag «…»" al pie de la lista) lo crea. La fila con tag se tiñe entera con un tono suave de su color (10 % en claro, 12 % en oscuro) y lleva una raya izquierda de 6 px; las ondas siguen en azul. El texto rojo de "Quitar" se oscurece (claro) o aclara (oscuro) en filas teñidas para mantener 4,5:1.
    - Tiempo: "duración al guardar" (de handle a handle) o, si es la pista del cabezal, "posición / duración" con "sonando" o "en pausa".
 3. **Onda de la pista** con el tramo entre handles en color y el resto atenuado; se ve audio vecino a los lados (≥ 5 s) para poder ampliar. El corte original se marca con una línea discontinua si los handles se han movido. Clic en la onda → cabezal ahí.
 4. **Handles** de inicio y final: un corchete fino amarillo sobre la onda ("[" al inicio, "]" al final, con los brazos hacia el audio que se queda) y una pestaña de agarre con dos ranuras en el centro; nunca tapan audio, para que no parezcan un hueco. Zona de agarre de 24 px, cursor ↔, se resaltan al pasar el ratón, con el foco o al arrastrar, y el tooltip "Arrastra para recortar". Se mueven con el ratón o el dedo, o con el teclado (foco + ←/→ 0,1 s, Mayús 1 s). Pueden salir del corte original para recuperar audio vecino; mínimo 0,5 s de pista. Si la pista está sonando, al soltar un handle (o tras moverlo con el teclado) vuelve a sonar desde el nuevo inicio, o desde 2 s antes del nuevo final, para oír el corte en tiempo real. Mientras se mueven o tienen el foco, una **lupa** flotante muestra ±2 s alrededor del corte con su tiempo exacto ("Corte en 5:05.4").
@@ -147,8 +147,8 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
    - Modelo: cada pista guarda `next` (la siguiente de su unión o `null`); una unión es una cadena de pistas no eliminadas. El tiempo del cabezal cuenta desde el inicio de la fila.
 8. **Pistas eliminadas (N)**, plegado: las quitadas (una unión quitada es un solo elemento) y los fragmentos cortos, con escuchar y **Restaurar** (vuelve a su sitio en orden del ensayo).
 9. **Deshacer / Rehacer** (botones y ⌘Z / ⌘⇧Z, Ctrl+Z / Ctrl+Mayús+Z / Ctrl+Y) para todas las ediciones. **Resetear** vuelve a los cortes automáticos (con confirmación; se puede deshacer).
-10. **Canciones**: fila "Canciones" encima de los filtros con un chip por canción (punto y borde de su color, nombre siempre visible y contador de filas), **Nueva canción** (diálogo con el nombre) y un menú por chip con **Renombrar** (cambia todas sus pistas; si el nombre ya es de otra canción, se fusionan) y **Borrar** (con confirmación; sus pistas quedan sin canción). Todo se deshace con Deshacer. Colores por orden de creación, 8 por tema que se repiten, todos ≥ 3:1 sobre el fondo (test en `src/app/theme.test.ts`). La lista se guarda con la sesión y en el `.jamurai` (`songs`); si falta, se rehace con los tags. Las canciones nuevas se recuerdan en el repertorio para próximos ensayos.
-11. **Filtros**: por canción (tag) y "Solo favoritas". Si nada coincide: "Ninguna pista coincide con el filtro" con "Quitar filtro".
+10. **Tags**: fila "Tags" encima de los filtros con un chip por tag (punto y borde de su color, nombre siempre visible y contador de filas), **Nuevo tag** (diálogo con el nombre) y un menú por chip con **Renombrar** (cambia todas sus pistas; si el nombre ya es de otro tag, se fusionan) y **Borrar** (con confirmación; sus pistas quedan sin tag). Todo se deshace con Deshacer. Colores por orden de creación, 8 por tema que se repiten, todos ≥ 3:1 sobre el fondo (test en `src/app/theme.test.ts`). La lista se guarda con la sesión y en el `.jamurai` (campo `songs`, que conserva ese nombre por compatibilidad); si falta, se rehace con los tags de las pistas. Los tags nuevos se recuerdan en el repertorio para próximos ensayos.
+11. **Filtros**: por tag y "Solo favoritas". Si nada coincide: "Ninguna pista coincide con el filtro" con "Quitar filtro".
 12. **Reproducción**: reproductor propio (Web Audio), una sola pista a la vez, siempre de handle a handle; una unión suena trozo tras trozo, sin huecos. Se decodifica por trozos de 4 s en un worker, nunca la pista entera. No hay URLs `blob:` de audio, así que no hay nada que liberar al quitar pistas o reanalizar.
 13. **Atajos** (fuera de campos de texto y handles): Espacio escuchar/pausar, ←/→ ±5 s, ↑/↓ pista anterior/siguiente (si suena, pasa a sonar la nueva; el foco va a su botón de escuchar).
 
@@ -157,17 +157,17 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 1. **Barra de guardado fija abajo** (sustituye al antiguo panel "Guardar pistas"), visible solo con pistas analizadas; se pega al borde inferior mientras el editor está en pantalla y respeta la zona segura. Arriba, el resumen ("3 pistas · 1:01 · 2,4 MB") y **Guardar ZIP ▴**; debajo, las opciones. Solo guarda las filas no eliminadas, de handle a handle, con sus fundidos. Una unión es un solo archivo: sus trozos en orden, pegados en seco (cada trozo se decodifica de una pasada).
 2. **Formato**: WAV a la calidad original (mismos bits, coma flotante y frecuencia que el WAV de origen; 16 bit si el origen es comprimido; la calidad se ve al lado con un tooltip) o MP3 a 128, 192 o 320 kbps (por defecto 320). El MP3 es CBR, mono o estéreo (más de 2 canales se mezclan a estéreo) y a 48 kHz como mucho (96/88,2/192 kHz se reducen a la mitad o la cuarta parte).
 3. **Normalizar volumen**: por defecto activada en MP3 y desactivada en WAV (se recuerda para cada formato). Mide el loudness integrado de cada pista (BS.1770, puertas de −70 LUFS y −10 LU) y la lleva a **−16 LUFS** sin que el pico pase de **−1 dB**; si no cabe, la pista queda más baja. Sin limitador. Tooltip con la explicación en puntos cortos.
-4. **Solo favoritas** (desactivado si no hay ninguna) y **Una carpeta por canción** (las pistas sin canción van a la raíz).
+4. **Solo favoritas** (desactivado si no hay ninguna) y **Una carpeta por tag** (activada por defecto: el tag decide la carpeta; las pistas sin tag van a la raíz).
 5. **Fecha del ensayo**: la del chunk `bext` del WAV si existe, si no la fecha de modificación del archivo; editable (no se recuerda). Da nombre al ZIP y es el prefijo por defecto.
 6. **Nombres de archivo ▾** (panel que se abre hacia arriba dentro de la barra, encima de las opciones; Esc lo cierra):
-   - **Numerar**: No / En orden del ensayo (por defecto) / Dentro de cada canción (las pistas sin canción se numeran entre ellas). Siempre 2 dígitos; al guardar solo favoritas se mantienen los números reales.
+   - **Numerar**: No / En orden del ensayo (por defecto) / Dentro de cada tag (las pistas sin tag se numeran entre ellas). Siempre 2 dígitos; al guardar solo favoritas se mantienen los números reales.
    - **Prefijo común**: por defecto la fecha del ensayo; editable o vacío; "Usar la fecha" vuelve a ella.
-   - **Añadir la canción al nombre** (por defecto sí).
+   - **Añadir el tag al nombre** (por defecto no: el tag ya da la carpeta).
    - **Texto para favoritas**: por defecto "FAVORITA" (en inglés "FAVORITE"); vacío = nada.
    - **Carpeta principal** opcional, que lo contiene todo.
-   - Resultado `[prefijo - ][NN - ][canción - ]nombre[ FAVORITA].ext`; sin nombre → la canción; sin ninguno → "Pista NN". La canción no se repite si coincide con el nombre. Ejemplo con el nombre real de la primera pista y "Volver a los valores por defecto".
+   - Resultado `[carpeta del tag/][prefijo - ][NN - ][tag - ]nombre[ FAVORITA].ext`; sin nombre → "Pista NN" (nunca el tag). El tag no se repite si coincide con el nombre. Ejemplo con el nombre real de la primera pista y "Volver a los valores por defecto".
    - Se quitan los caracteres que dan problemas en Windows/macOS/Linux y los repetidos reciben " (2)", " (3)"…
-   - Se recuerdan entre visitas (`jamurai.export`, versión 1). Las tres plantillas antiguas se migran: "Fecha - Nº - Título" → numerar + prefijo fecha; "Nº - Título" → numerar sin prefijo; "Título" → ni número ni prefijo.
+   - Se recuerdan entre visitas (`jamurai.export`, versión 2). Las tres plantillas antiguas se migran: "Fecha - Nº - Título" → numerar + prefijo fecha; "Nº - Título" → numerar sin prefijo; "Título" → ni número ni prefijo. Al pasar de canciones a tags (versión 2) se activa una vez "Una carpeta por tag" y se desactiva "Añadir el tag al nombre" para todos; después se recuerda lo que elijas.
 7. **Guardar ZIP ▴**: botón partido; la flecha despliega hacia arriba, dentro de la barra y justo encima del botón, la **vista previa** (árbol de archivos del ZIP) y debajo **Guardar en una carpeta** (solo donde existe `showDirectoryPicker`, Chrome/Edge: crea dentro una carpeta `Jamurai_AAAA-MM-DD` con los archivos sueltos) y **Descargar proyecto .jamurai**.
 8. **Guardar ZIP** (`Jamurai_AAAA-MM-DD.zip`, sin comprimir porque el audio no gana nada): se escribe en disco mientras se genera, nunca entero en memoria.
    - Chrome/Edge: diálogo "Guardar como" y escritura directa en el archivo elegido.
@@ -193,7 +193,7 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 
 ## 11. Aspecto y accesibilidad
 
-1. Paleta: Leader `#F4F5F2`, Graphite `#1F2126`, Splice blue `#2B4FC4` / `#7D98F2` (primario y ondas; fuera del recorte `#C3CBE3` / `#3E4763`), Grease pencil `#F0B429` (cortes y handles), Cue red `#D43D2A` / `#F0604D` (cabezal y borrar). Colores propios para los trozos de una unión (4) y para las canciones (8), en `src/app/theme.ts`.
+1. Paleta: Leader `#F4F5F2`, Graphite `#1F2126`, Splice blue `#2B4FC4` / `#7D98F2` (primario y ondas; fuera del recorte `#C3CBE3` / `#3E4763`), Grease pencil `#F0B429` (cortes y handles), Cue red `#D43D2A` / `#F0604D` (cabezal y borrar). Colores propios para los trozos de una unión (4) y para los tags (8), en `src/app/theme.ts`.
 2. Sin sombras, radios de 4–6 px, cifras tabulares en toda la app.
 3. Foco visible con el color primario. Contraste WCAG AA comprobado con axe en claro y oscuro: texto secundario `#55585F` / `#AEB1B8`, placeholders `#5F6268` / `#9A9DA4`, texto de borrar Cue red (`#F26B59` en oscuro). Tooltips invertidos (Graphite con texto blanco en claro, Leader con texto Graphite en oscuro) que se abren también con el foco del teclado. Con `prefers-reduced-motion` se anulan animaciones y transiciones.
 4. Responsive hasta 360 px: por debajo de 720 px cada pista se apila (número y nombre, onda a todo el ancho, tiempo, acciones).

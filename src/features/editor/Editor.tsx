@@ -1,13 +1,13 @@
 import { RedoOutlined, UndoOutlined } from '@ant-design/icons';
 import { useJamuraiColors } from '../../app/useJamuraiColors';
-import { songColor } from '../../state/songs';
+import { tagColor } from '../../state/tags';
 import { Alert, Button, Checkbox, Empty, Popconfirm, Select, Tooltip, Typography } from 'antd';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { filtered, hasEdits, useEditor } from '../../state/editor';
 import { heads, numbering } from '../../state/tracks';
 import { Overview } from './Overview';
-import { SongDot, SongsBar } from './Songs';
+import { TagDot, TagsBar } from './Tags';
 import { RemovedTracks } from './RemovedTracks';
 import { TrackRow } from './TrackRow';
 import { recutWithCurrentSettings } from './useEditorSync';
@@ -30,7 +30,7 @@ export function Editor() {
   const list = filtered(tracks, filter);
   const nums = numbering(tracks);
   const isFiltering = filter.tag !== null || filter.favoritesOnly;
-  const songs = useEditor((s) => s.songs);
+  const tags = useEditor((s) => s.tags);
   const c = useJamuraiColors();
   const mod = isMac ? '⌘' : 'Ctrl+';
 
@@ -82,7 +82,7 @@ export function Editor() {
         <LinkNotice />
       </Overview>
 
-      <SongsBar />
+      <TagsBar />
 
       <div className="editor-filters">
         <Select
@@ -91,17 +91,17 @@ export function Editor() {
           placeholder={t('editor.filterTag')}
           aria-label={t('editor.filterTag')}
           value={filter.tag}
-          options={songs.map((x) => ({
+          options={tags.map((x) => ({
             value: x,
             label: (
-              <span className="song-option">
-                <SongDot color={songColor(c.songs, songs, x)} />
+              <span className="tag-option">
+                <TagDot color={tagColor(c.tags, tags, x)} />
                 {x}
               </span>
             ),
           }))}
           onChange={(v) => setFilter({ tag: v ?? null })}
-          disabled={songs.length === 0}
+          disabled={tags.length === 0}
         />
         <Checkbox checked={filter.favoritesOnly} onChange={(e) => setFilter({ favoritesOnly: e.target.checked })}>
           {t('editor.onlyFavorites')}

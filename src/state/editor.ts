@@ -1,14 +1,14 @@
 import { create } from 'zustand';
 import type { DetectedTrack } from '../audio/types';
 import { useRepertoire } from './repertoire';
-import * as songOps from './songs';
+import * as tagOps from './tags';
 import * as ops from './tracks';
 import type { History, Track } from './tracks';
 
 /** What undo and redo walk through. */
 interface Snapshot {
   tracks: Track[];
-  songs: string[];
+  tags: string[];
 }
 
 export interface Filter {
@@ -18,8 +18,8 @@ export interface Filter {
 
 interface EditorState {
   tracks: Track[];
-  /** Songs of this rehearsal, in creation order (it gives each its colour). */
-  songs: string[];
+  /** Tags of this rehearsal, in creation order (it gives each its colour). */
+  tags: string[];
   /** The automatic cuts, for "Reset". */
   auto: Track[];
   history: History<Snapshot>;
@@ -33,7 +33,7 @@ interface EditorState {
 
   init: (detected: DetectedTrack[], durationSec: number) => void;
   /** Pick up saved work: `tracks` as they were, `detected` for "Reset". */
-  load: (tracks: Track[], detected: DetectedTrack[], durationSec: number, songs?: string[]) => void;
+  load: (tracks: Track[], detected: DetectedTrack[], durationSec: number, tags?: string[]) => void;
   clear: () => void;
   markStale: () => void;
   edit: (fn: (tracks: Track[]) => Track[] | null) => boolean;
@@ -55,10 +55,10 @@ interface EditorState {
   restore: (id: string) => void;
   rename: (id: string, name: string) => void;
   setTag: (id: string, tag: string | null) => void;
-  /** Creates a song (or finds it); returns its name as stored. */
-  addSong: (name: string) => string | null;
-  renameSong: (from: string, to: string) => void;
-  deleteSong: (name: string) => void;
+  /** Creates a tag (or finds it); returns its name as stored. */
+  addTag: (name: string) => string | null;
+  renameTag: (from: string, to: string) => void;
+  deleteTag: (name: string) => void;
   toggleFavorite: (id: string) => void;
   setFade: (id: string, which: 'fadeIn' | 'fadeOut', on: boolean) => void;
   resetTrim: (id: string) => void;
@@ -68,7 +68,7 @@ const EMPTY: History<Snapshot> = { past: [], future: [] };
 
 export const useEditor = create<EditorState>()((set, get) => ({
   tracks: [],
-  songs: [],
+  tags: [],
   auto: [],
   history: EMPTY,
   durationSec: 0,
@@ -81,7 +81,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
     const tracks = ops.fromDetected(detected);
     set({
       tracks,
-      songs: [],
+      tags: [],
       auto: tracks,
       history: EMPTY,
       durationSec,
@@ -90,10 +90,10 @@ export const useEditor = create<EditorState>()((set, get) => ({
       activeId: ops.heads(tracks)[0]?.id ?? null,
     });
   },
-  load: (tracks, detected, durationSec, songs = []) => {
+  load: (tracks, detected, durationSec, tags = []) => {
     set({
       tracks,
-      songs: songOps.normalizeSongs(songs, tracks),
+      tags: tagOps.normalizeTags(tags, tracks),
       auto: ops.fromDetected(detected),
       history: EMPTY,
       durationSec,
@@ -105,7 +105,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
   clear: () =>
     set({
       tracks: [],
-      songs: [],
+      tags: [],
       auto: [],
       history: EMPTY,
       durationSec: 0,
@@ -116,20 +116,20 @@ export const useEditor = create<EditorState>()((set, get) => ({
   markStale: () => set({ stale: true }),
 
   edit: (fn) => {
-    const { tracks, songs, history } = get();
+    const { tracks, tags, history } = get();
     const next = fn(tracks);
     if (!next || next === tracks) return false;
-    set({ tracks: next, history: ops.commit(history, { tracks, songs }) });
+    set({ tracks: next, history: ops.commit(history, { tracks, tags }) });
     return true;
   },
   undo: () => {
-    const { tracks, songs, history } = get();
-    const r = ops.undo(history, { tracks, songs });
+    const { tracks, tags, history } = get();
+    const r = ops.undo(history, { tracks, tags });
     if (r) set({ ...r.value, history: r.history, linking: null });
   },
   redo: () => {
-    const { tracks, songs, history } = get();
-    const r = ops.redo(history, { tracks, songs });
+    const { tracks, tags, history } = get();
+    const r = ops.redo(history, { tracks, tags });
     if (r) set({ ...r.value, history: r.history, linking: null });
   },
   resetAll: () => {
@@ -157,40 +157,40 @@ export const useEditor = create<EditorState>()((set, get) => ({
   rename: (id, name) =>
     get().edit((t) => (t.find((x) => x.id === id)?.name === name.trim() ? null : ops.rename(t, id, name))),
   setTag: (id, tag) => {
-    const { tracks, songs, history } = get();
-    const added = tag?.trim() ? songOps.addSong(songs, tag) : null;
+    const { tracks, tags, history } = get();
+    const added = tag?.trim() ? tagOps.addTag(tags, tag) : null;
     const name = added?.name ?? null;
     if (tracks.find((t) => t.id === id)?.tag === name) return;
     if (name) useRepertoire.getState().remember(name);
     set({
       tracks: ops.setTag(tracks, id, name),
-      songs: added?.songs ?? songs,
-      history: ops.commit(history, { tracks, songs }),
+      tags: added?.tags ?? tags,
+      history: ops.commit(history, { tracks, tags }),
     });
   },
-  addSong: (name) => {
-    const { tracks, songs, history } = get();
-    const added = songOps.addSong(songs, name);
+  addTag: (name) => {
+    const { tracks, tags, history } = get();
+    const added = tagOps.addTag(tags, name);
     if (!added) return null;
     useRepertoire.getState().remember(added.name);
-    if (added.songs !== songs) set({ songs: added.songs, history: ops.commit(history, { tracks, songs }) });
+    if (added.tags !== tags) set({ tags: added.tags, history: ops.commit(history, { tracks, tags }) });
     return added.name;
   },
-  renameSong: (from, to) => {
-    const { tracks, songs, history, filter } = get();
-    const r = songOps.renameSong(tracks, songs, from, to);
+  renameTag: (from, to) => {
+    const { tracks, tags, history, filter } = get();
+    const r = tagOps.renameTag(tracks, tags, from, to);
     if (!r) return;
     useRepertoire.getState().remember(to.trim());
-    const tag = filter.tag === from ? (r.songs.find((s) => songOps.sameName(s, to)) ?? null) : filter.tag;
-    set({ ...r, filter: { ...filter, tag }, history: ops.commit(history, { tracks, songs }) });
+    const tag = filter.tag === from ? (r.tags.find((s) => tagOps.sameName(s, to)) ?? null) : filter.tag;
+    set({ ...r, filter: { ...filter, tag }, history: ops.commit(history, { tracks, tags }) });
   },
-  deleteSong: (name) => {
-    const { tracks, songs, history, filter } = get();
-    if (!songs.includes(name)) return;
+  deleteTag: (name) => {
+    const { tracks, tags, history, filter } = get();
+    if (!tags.includes(name)) return;
     set({
-      ...songOps.deleteSong(tracks, songs, name),
+      ...tagOps.deleteTag(tracks, tags, name),
       filter: filter.tag === name ? { ...filter, tag: null } : filter,
-      history: ops.commit(history, { tracks, songs }),
+      history: ops.commit(history, { tracks, tags }),
     });
   },
   toggleFavorite: (id) => get().edit((t) => ops.toggleFavorite(t, id)),

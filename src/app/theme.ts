@@ -19,8 +19,8 @@ export const palette = {
     cue: '#D43D2A', // Cue red
     /** Segments of a join, in order: ≥ 3:1 on the surface. */
     segments: ['#2B4FC4', '#0F7B6C', '#7A3FB8', '#A5561A'],
-    /** Songs, by creation order: ≥ 3:1 on the surface and the page (WCAG AA for graphics). */
-    songs: ['#C2410C', '#15803D', '#7E22CE', '#BE185D', '#0E7490', '#4D7C0F', '#92400E', '#4338CA'],
+    /** Tags, by creation order: ≥ 3:1 on the surface and the page (WCAG AA for graphics). */
+    tags: ['#C2410C', '#15803D', '#7E22CE', '#BE185D', '#0E7490', '#4D7C0F', '#92400E', '#4338CA'],
   },
   dark: {
     bg: '#1F2126',
@@ -34,7 +34,7 @@ export const palette = {
     cut: '#F0B429',
     cue: '#F0604D',
     segments: ['#7D98F2', '#4FC1B0', '#C29BF0', '#E39A5B'],
-    songs: ['#FB923C', '#4ADE80', '#C084FC', '#F472B6', '#22D3EE', '#A3E635', '#D6A274', '#A5B4FC'],
+    tags: ['#FB923C', '#4ADE80', '#C084FC', '#F472B6', '#22D3EE', '#A3E635', '#D6A274', '#A5B4FC'],
   },
 } as const;
 

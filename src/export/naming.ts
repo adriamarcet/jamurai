@@ -1,15 +1,15 @@
 import type { Track } from '../state/tracks';
 import { heads, segmentsOf } from '../state/tracks';
 
-export type Numbering = 'none' | 'rehearsal' | 'song';
+export type Numbering = 'none' | 'rehearsal' | 'tag';
 
 export interface NamingOptions {
-  /** Number tracks: not at all, in rehearsal order, or within each song. Always two digits. */
+  /** Number tracks: not at all, in rehearsal order, or within each tag. Always two digits. */
   numbering: Numbering;
   /** Common prefix (the rehearsal date by default); empty for none. */
   prefix: string;
-  /** Put the song before the take's name. */
-  addSong: boolean;
+  /** Put the tag before the take's name. */
+  addTag: boolean;
   /** Text after favorite tracks ("FAVORITA"); empty for none. */
   favoriteText: string;
   /** Optional folder that holds everything. */
@@ -52,18 +52,18 @@ export function zipName(date: string): string {
 }
 
 /**
- * Title of a track in file names: its name; with "add the song", the song
- * first ("Ruta 66 - toma lenta"), only once if both are the same. Without
- * a name, the song; without either, "Pista NN" (its place in the rehearsal).
+ * Title of a track in file names: its name, or "Pista NN" (its place in the
+ * rehearsal) without one. The tag is never used as the name; with "add the
+ * tag", it goes first ("Ruta 66 - toma lenta"), only once if both are the same.
  */
-export function titleOf(track: Track, n: number, o: Pick<NamingOptions, 'addSong' | 'words'>): string {
+export function titleOf(track: Track, n: number, o: Pick<NamingOptions, 'addTag' | 'words'>): string {
   const tag = track.tag?.trim() ?? '';
-  const name = track.name.trim();
-  if (o.addSong && tag && name && name.toLowerCase() !== tag.toLowerCase()) return `${tag} - ${name}`;
-  return name || tag || `${o.words.track} ${String(n).padStart(2, '0')}`;
+  const name = track.name.trim() || `${o.words.track} ${String(n).padStart(2, '0')}`;
+  if (o.addTag && tag && name.toLowerCase() !== tag.toLowerCase()) return `${tag} - ${name}`;
+  return name;
 }
 
-/** `[prefix - ][NN - ][song - ]name[ FAVORITA]`, before cleaning. */
+/** `[prefix - ][NN - ][tag - ]name[ FAVORITA]`, before cleaning. */
 export function fileBase(track: Track, n: number, nn: number | null, o: NamingOptions): string {
   const parts = [o.prefix.trim(), nn !== null ? String(nn).padStart(2, '0') : '', titleOf(track, n, o)];
   const fav = track.favorite && o.favoriteText.trim() ? ` ${o.favoriteText.trim()}` : '';
@@ -72,22 +72,22 @@ export function fileBase(track: Track, n: number, nn: number | null, o: NamingOp
 
 /**
  * The files to write, in rehearsal order: one per row (a join is one file).
- * Numbers follow the rehearsal, or the song when numbering within songs
- * (tracks without a song count among themselves), over all rows: saving
- * only favorites keeps their real numbers. Tracks without a song stay at
- * the root when there is a folder per song.
+ * Numbers follow the rehearsal, or the tag when numbering within tags
+ * (tracks without a tag count among themselves), over all rows: saving
+ * only favorites keeps their real numbers. Tracks without a tag stay at
+ * the root when there is a folder per tag.
  */
 export function buildPlan(tracks: Track[], o: NamingOptions): PlanItem[] {
   const used = new Set<string>();
   const items: PlanItem[] = [];
-  const perSong = new Map<string, number>();
+  const perTag = new Map<string, number>();
   const root = o.rootFolder.trim() ? `${sanitize(o.rootFolder, 'Jamurai')}/` : '';
   heads(tracks).forEach((track, i) => {
-    const songKey = track.tag ?? '';
-    const inSong = (perSong.get(songKey) ?? 0) + 1;
-    perSong.set(songKey, inSong);
+    const tagKey = track.tag ?? '';
+    const inTag = (perTag.get(tagKey) ?? 0) + 1;
+    perTag.set(tagKey, inTag);
     if (o.favoritesOnly && !track.favorite) return;
-    const nn = o.numbering === 'none' ? null : o.numbering === 'song' ? inSong : i + 1;
+    const nn = o.numbering === 'none' ? null : o.numbering === 'tag' ? inTag : i + 1;
     const folder = root + (o.folderPerTag && track.tag ? `${sanitize(track.tag, o.words.track)}/` : '');
     const base = sanitize(fileBase(track, i + 1, nn, o), `${o.words.track} ${String(i + 1).padStart(2, '0')}`);
     let path = `${folder}${base}.${o.extension}`;

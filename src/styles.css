@@ -263,8 +263,16 @@ body {
   border-radius: 6px;
 }
 
-.track-row.has-song {
-  border-inline-start: 4px solid var(--song-color);
+/* A row with a tag is tinted with its colour, to find it at a glance. The waves stay blue. */
+.track-row.has-tag {
+  --tag-tint: 10%;
+  background: color-mix(in srgb, var(--tag-color) var(--tag-tint), var(--ant-color-bg-container));
+  border-inline-start: 6px solid var(--tag-color);
+  padding-inline-start: 11px;
+}
+
+[data-theme='dark'] .track-row.has-tag {
+  --tag-tint: 12%;
 }
 
 .track-row.is-active {
@@ -801,29 +809,38 @@ html:has(.save-bar) {
   color: #f26b59; /* Cue red, a touch lighter for text on cards (4.7:1) */
 }
 
+/* On a row tinted with its tag's colour, Cue red text is a shade further from the tint (≥ 4.5:1 on all 8). */
+[data-theme='light'] .track-row.has-tag .ant-btn-dangerous.ant-btn-text:not(:disabled) {
+  color: #b8321f;
+}
+
+[data-theme='dark'] .track-row.has-tag .ant-btn-dangerous.ant-btn-text:not(:disabled) {
+  color: #ff9080;
+}
+
 .toast-undo {
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
 
-/* Songs */
-.songs-bar {
+/* Tags */
+.tags-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
 
-.songs-title {
+.tags-title {
   margin-inline-end: 4px;
 }
 
-.songs-empty {
+.tags-empty {
   font-size: 13px;
 }
 
-.song-chip {
+.tag-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -833,7 +850,7 @@ html:has(.save-bar) {
   border-radius: 4px;
 }
 
-.song-chip-count {
+.tag-chip-count {
   min-width: 20px;
   padding-inline: 5px;
   border-radius: 4px;
@@ -842,7 +859,7 @@ html:has(.save-bar) {
   text-align: center;
 }
 
-.song-dot {
+.tag-dot {
   flex: none;
   display: inline-block;
   width: 10px;
@@ -850,21 +867,21 @@ html:has(.save-bar) {
   border-radius: 50%;
 }
 
-.song-dot.is-empty {
+.tag-dot.is-empty {
   border: 1px solid var(--ant-color-border);
 }
 
-.song-option {
+.tag-option {
   display: inline-flex;
   align-items: center;
   gap: 8px;
 }
 
-.song-create {
+.tag-create {
   text-align: start;
 }
 
-.song-create-hint {
+.tag-create-hint {
   display: block;
   padding: 4px 12px;
   font-size: 13px;

@@ -18,13 +18,12 @@ import { usePlayback } from '../../state/playback';
 import { brokenLink, chainLength, MIN_TRACK_SEC, segmentsOf, toAbsolute, type Track } from '../../state/tracks';
 import { saveTrack } from '../export/useSavePlan';
 import { useExport } from '../../state/exporter';
-import { SongSelect, useSongColor } from './Songs';
+import { TagSelect, useTagColor } from './Tags';
 import { JoinWave, segmentColor, TrackWave } from './TrackWave';
 
 export function useTrackLabel() {
   const { t } = useTranslation();
-  return (track: Track, n: number) =>
-    track.name || track.tag || t('editor.untitled', { n: String(n).padStart(2, '0') });
+  return (track: Track, n: number) => track.name || t('editor.untitled', { n: String(n).padStart(2, '0') });
 }
 
 /** Text input that saves on Enter and when leaving the field (bug: blur did not save). */
@@ -191,7 +190,7 @@ export function TrackRow({ track, n }: { track: Track; n: number }) {
   const { t } = useTranslation();
   const label = useTrackLabel()(track, n);
   const colors = useJamuraiColors();
-  const songColor = useSongColor(track.tag);
+  const tagColor = useTagColor(track.tag);
   const active = useEditor((s) => s.activeId === track.id);
   const linkingThis = useEditor((s) => s.linking?.headId === track.id);
   const tracks = useEditor((s) => s.tracks);
@@ -245,10 +244,10 @@ export function TrackRow({ track, n }: { track: Track; n: number }) {
   return (
     <article
       id={`track-${track.id}`}
-      className={`track-row${active ? ' is-active' : ''}${linkingThis ? ' is-linking' : ''}${joined ? ' is-joined' : ''}${songColor ? ' has-song' : ''}`}
+      className={`track-row${active ? ' is-active' : ''}${linkingThis ? ' is-linking' : ''}${joined ? ' is-joined' : ''}${tagColor ? ' has-tag' : ''}`}
       aria-label={label}
       aria-current={active || undefined}
-      style={songColor ? ({ '--song-color': songColor } as React.CSSProperties) : undefined}
+      style={tagColor ? ({ '--tag-color': tagColor } as React.CSSProperties) : undefined}
       onFocusCapture={() => setActive(track.id)}
     >
       <div className="track-num" aria-hidden="true">
@@ -270,7 +269,7 @@ export function TrackRow({ track, n }: { track: Track; n: number }) {
           </Tooltip>
           <LinkButton track={track} label={label} broken={broken} />
         </div>
-        <SongSelect track={track} />
+        <TagSelect track={track} />
       </div>
       <div className="track-wave-area">
         {joined && (

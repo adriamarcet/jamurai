@@ -33,8 +33,10 @@ test('renames on blur, marks favorites, tags and filters', async ({ page }) => {
   await expect(rows(page).nth(1)).toHaveAttribute('aria-label', 'Ruta 66');
 
   await rows(page).nth(1).getByRole('button', { name: 'Marcar como favorita' }).click();
-  await rows(page).nth(0).getByLabel('Canción', { exact: true }).fill('Intro');
-  await rows(page).nth(0).getByLabel('Canción', { exact: true }).press('Enter');
+  await rows(page).nth(0).getByLabel('Tag', { exact: true }).fill('Intro');
+  await rows(page).nth(0).getByLabel('Tag', { exact: true }).press('Enter');
+  // The tag is not a name: an unnamed track stays "Pista NN".
+  await expect(rows(page).nth(0)).toHaveAttribute('aria-label', 'Pista 01');
 
   await page.locator('.editor').getByText('Solo favoritas').click();
   await expect(rows(page)).toHaveCount(1);
@@ -43,40 +45,55 @@ test('renames on blur, marks favorites, tags and filters', async ({ page }) => {
   await expect(rows(page)).toHaveCount(3);
 });
 
-test('songs: created in the row or the bar, coloured, renamed and deleted', async ({ page }) => {
+test('tags: created in the row or the bar, coloured, renamed and deleted', async ({ page }) => {
   await openRehearsal(page);
-  const bar = page.locator('.songs-bar');
-  await bar.getByRole('button', { name: 'Nueva canción' }).click();
-  await page.getByRole('dialog').getByLabel('Nombre de la canción').fill('Intro');
-  await page.getByRole('dialog').getByLabel('Nombre de la canción').press('Enter');
-  await expect(bar.locator('.song-chip')).toHaveText(['Intro0']);
+  const bar = page.locator('.tags-bar');
+  await bar.getByRole('button', { name: 'Nuevo tag' }).click();
+  await page.getByRole('dialog').getByLabel('Nombre del tag').fill('Intro');
+  await page.getByRole('dialog').getByLabel('Nombre del tag').press('Enter');
+  await expect(bar.locator('.tag-chip')).toHaveText(['Intro0']);
 
   // Pick it for the first track; type a new one for the second.
-  await rows(page).nth(0).getByLabel('Canción', { exact: true }).click();
+  await rows(page).nth(0).getByLabel('Tag', { exact: true }).click();
   await page.locator('.ant-select-dropdown:visible .ant-select-item-option', { hasText: 'Intro' }).click();
-  await rows(page).nth(1).getByLabel('Canción', { exact: true }).fill('Ruta 66');
-  await rows(page).nth(1).getByLabel('Canción', { exact: true }).press('Enter');
-  await expect(bar.locator('.song-chip')).toHaveText(['Intro1', 'Ruta 661']);
-  await expect(rows(page).nth(0)).toHaveClass(/has-song/);
+  await rows(page).nth(1).getByLabel('Tag', { exact: true }).fill('Ruta 66');
+  await rows(page).nth(1).getByLabel('Tag', { exact: true }).press('Enter');
+  await expect(bar.locator('.tag-chip')).toHaveText(['Intro1', 'Ruta 661']);
+  await expect(rows(page).nth(0)).toHaveClass(/has-tag/);
   const border = (i: number) =>
     rows(page)
       .nth(i)
       .evaluate((el) => getComputedStyle(el).borderInlineStartColor);
   expect(await border(0)).not.toBe(await border(1));
+  // The whole row is tinted with its tag's colour.
+  const bg = (i: number) =>
+    rows(page)
+      .nth(i)
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(await bg(0)).not.toBe(await bg(2));
 
-  // Rename: every track of the song follows.
-  await bar.getByRole('button', { name: 'Opciones de «Intro»' }).click();
-  await page.getByRole('menuitem', { name: 'Renombrar' }).dispatchEvent('click');
-  await page.getByRole('dialog').getByLabel('Nombre de la canción').fill('Obertura');
-  await page.getByRole('dialog').getByRole('button', { name: 'Renombrar' }).click();
-  await expect(rows(page).nth(0).locator('.track-tag')).toContainText('Obertura');
+  // Rename: every track of the tag follows.
+  // Firefox under load can drop the menu click while the rows re-render: retry the whole step.
+  await expect(async () => {
+    if (!(await page.getByRole('dialog').isVisible())) {
+      await bar.getByRole('button', { name: 'Opciones de «Intro»' }).click({ timeout: 2000 });
+      await page.getByRole('menuitem', { name: 'Renombrar' }).dispatchEvent('click', {}, { timeout: 2000 });
+    }
+    await page.getByRole('dialog').getByLabel('Nombre del tag').fill('Obertura', { timeout: 2000 });
+    await page.getByRole('dialog').getByRole('button', { name: 'Renombrar' }).click({ timeout: 2000 });
+    await expect(rows(page).nth(0).locator('.track-tag')).toContainText('Obertura', { timeout: 1000 });
+  }).toPass();
 
-  // Delete: its tracks are left without a song.
-  await bar.getByRole('button', { name: 'Opciones de «Ruta 66»' }).click();
-  await page.getByRole('menuitem', { name: 'Borrar' }).dispatchEvent('click');
-  await page.getByRole('dialog').getByRole('button', { name: 'Borrar' }).click();
-  await expect(bar.locator('.song-chip')).toHaveText(['Obertura1']);
-  await expect(rows(page).nth(1)).not.toHaveClass(/has-song/);
+  // Delete: its tracks are left without a tag.
+  await expect(async () => {
+    if (!(await page.getByRole('dialog').isVisible())) {
+      await bar.getByRole('button', { name: 'Opciones de «Ruta 66»' }).click({ timeout: 2000 });
+      await page.getByRole('menuitem', { name: 'Borrar' }).dispatchEvent('click', {}, { timeout: 2000 });
+    }
+    await page.getByRole('dialog').getByRole('button', { name: 'Borrar' }).click({ timeout: 2000 });
+    await expect(bar.locator('.tag-chip')).toHaveText(['Obertura1'], { timeout: 1000 });
+  }).toPass();
+  await expect(rows(page).nth(1)).not.toHaveClass(/has-tag/);
 });
 
 test('removes, restores, joins, splits and undoes', async ({ page }) => {

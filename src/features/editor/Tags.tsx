@@ -5,27 +5,27 @@ import { useTranslation } from 'react-i18next';
 import { useJamuraiColors } from '../../app/useJamuraiColors';
 import { useEditor } from '../../state/editor';
 import { useRepertoire } from '../../state/repertoire';
-import { findSong, songColor, songCounts } from '../../state/songs';
+import { findTag, tagColor, tagCounts } from '../../state/tags';
 import type { Track } from '../../state/tracks';
 
-/** Colour of a song in the current theme (undefined without a song). */
-export function useSongColor(name: string | null): string | undefined {
+/** Colour of a tag in the current theme (undefined without a tag). */
+export function useTagColor(name: string | null): string | undefined {
   const c = useJamuraiColors();
-  const songs = useEditor((s) => s.songs);
-  return songColor(c.songs, songs, name);
+  const tags = useEditor((s) => s.tags);
+  return tagColor(c.tags, tags, name);
 }
 
-export function SongDot({ color }: { color: string | undefined }) {
+export function TagDot({ color }: { color: string | undefined }) {
   return (
     <span
-      className={`song-dot${color ? '' : ' is-empty'}`}
+      className={`tag-dot${color ? '' : ' is-empty'}`}
       style={color ? { background: color } : undefined}
       aria-hidden="true"
     />
   );
 }
 
-/** Asks for a song name: to create one or to rename one. */
+/** Asks for a tag name: to create one or to rename one. */
 function NameDialog({
   open,
   title,
@@ -68,7 +68,7 @@ function NameDialog({
         autoFocus
         value={value}
         maxLength={200}
-        aria-label={t('songs.name')}
+        aria-label={t('tags.name')}
         onChange={(e) => setValue(e.target.value)}
         onPressEnter={ok}
       />
@@ -76,40 +76,40 @@ function NameDialog({
   );
 }
 
-/** "Songs" row above the list: colour chips with their count, rename, delete, create. */
-export function SongsBar() {
+/** "Tags" row above the list: colour chips with their count, rename, delete, create. */
+export function TagsBar() {
   const { t } = useTranslation();
   const c = useJamuraiColors();
-  const songs = useEditor((s) => s.songs);
+  const tags = useEditor((s) => s.tags);
   const tracks = useEditor((s) => s.tracks);
-  const { addSong, renameSong, deleteSong } = useEditor.getState();
-  const counts = useMemo(() => songCounts(tracks), [tracks]);
+  const { addTag, renameTag, deleteTag } = useEditor.getState();
+  const counts = useMemo(() => tagCounts(tracks), [tracks]);
   const [dialog, setDialog] = useState<{ mode: 'new' } | { mode: 'rename'; name: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
   return (
-    <div className="songs-bar" role="group" aria-labelledby="songs-title">
-      <Typography.Text strong id="songs-title" className="songs-title">
-        {t('songs.title')}
+    <div className="tags-bar" role="group" aria-labelledby="tags-title">
+      <Typography.Text strong id="tags-title" className="tags-title">
+        {t('tags.title')}
       </Typography.Text>
-      {songs.length === 0 && (
-        <Typography.Text type="secondary" className="songs-empty">
-          {t('songs.empty')}
+      {tags.length === 0 && (
+        <Typography.Text type="secondary" className="tags-empty">
+          {t('tags.empty')}
         </Typography.Text>
       )}
-      {songs.map((name) => (
-        <span key={name} className="song-chip" style={{ borderColor: songColor(c.songs, songs, name) }}>
-          <SongDot color={songColor(c.songs, songs, name)} />
-          <span className="song-chip-name">{name}</span>
-          <span className="song-chip-count" aria-label={t('songs.count', { count: counts.get(name) ?? 0 })}>
+      {tags.map((name) => (
+        <span key={name} className="tag-chip" style={{ borderColor: tagColor(c.tags, tags, name) }}>
+          <TagDot color={tagColor(c.tags, tags, name)} />
+          <span className="tag-chip-name">{name}</span>
+          <span className="tag-chip-count" aria-label={t('tags.count', { count: counts.get(name) ?? 0 })}>
             {counts.get(name) ?? 0}
           </span>
           <Dropdown
             trigger={['click']}
             menu={{
               items: [
-                { key: 'rename', icon: <EditOutlined />, label: t('songs.rename') },
-                { key: 'delete', icon: <DeleteOutlined />, label: t('songs.delete'), danger: true },
+                { key: 'rename', icon: <EditOutlined />, label: t('tags.rename') },
+                { key: 'delete', icon: <DeleteOutlined />, label: t('tags.delete'), danger: true },
               ],
               onClick: ({ key }) => (key === 'rename' ? setDialog({ mode: 'rename', name }) : setConfirmDelete(name)),
             }}
@@ -117,76 +117,76 @@ export function SongsBar() {
             <Button
               type="text"
               size="small"
-              className="song-chip-menu"
+              className="tag-chip-menu"
               icon={<MoreOutlined />}
-              aria-label={t('songs.options', { name })}
+              aria-label={t('tags.options', { name })}
             />
           </Dropdown>
         </span>
       ))}
       <Button size="small" icon={<PlusOutlined />} onClick={() => setDialog({ mode: 'new' })}>
-        {t('songs.new')}
+        {t('tags.new')}
       </Button>
 
       <NameDialog
         open={dialog !== null}
-        title={dialog?.mode === 'rename' ? t('songs.renameTitle', { name: dialog.name }) : t('songs.newTitle')}
-        okText={dialog?.mode === 'rename' ? t('songs.rename') : t('songs.create')}
+        title={dialog?.mode === 'rename' ? t('tags.renameTitle', { name: dialog.name }) : t('tags.newTitle')}
+        okText={dialog?.mode === 'rename' ? t('tags.rename') : t('tags.create')}
         initial={dialog?.mode === 'rename' ? dialog.name : ''}
-        onOk={(v) => (dialog?.mode === 'rename' ? renameSong(dialog.name, v) : addSong(v))}
+        onOk={(v) => (dialog?.mode === 'rename' ? renameTag(dialog.name, v) : addTag(v))}
         onClose={() => setDialog(null)}
       />
       <Modal
         open={confirmDelete !== null}
-        title={t('songs.deleteTitle', { name: confirmDelete ?? '' })}
-        okText={t('songs.delete')}
+        title={t('tags.deleteTitle', { name: confirmDelete ?? '' })}
+        okText={t('tags.delete')}
         okButtonProps={{ danger: true }}
         cancelText={t('common.cancel')}
         onOk={() => {
-          if (confirmDelete) deleteSong(confirmDelete);
+          if (confirmDelete) deleteTag(confirmDelete);
           setConfirmDelete(null);
         }}
         onCancel={() => setConfirmDelete(null)}
       >
-        {t('songs.deleteHelp', { count: confirmDelete ? (counts.get(confirmDelete) ?? 0) : 0 })}
+        {t('tags.deleteHelp', { count: confirmDelete ? (counts.get(confirmDelete) ?? 0) : 0 })}
       </Modal>
     </div>
   );
 }
 
 /**
- * Song of one row: pick one of this rehearsal's songs (with its colour), one
+ * Tag of one row: pick one of this rehearsal's tags (with its colour), one
  * remembered from earlier rehearsals, or type a new name and press Enter.
  */
-export function SongSelect({ track }: { track: Track }) {
+export function TagSelect({ track }: { track: Track }) {
   const { t } = useTranslation();
   const c = useJamuraiColors();
-  const songs = useEditor((s) => s.songs);
+  const tags = useEditor((s) => s.tags);
   const setTag = useEditor((s) => s.setTag);
   const repertoire = useRepertoire((s) => s.tags);
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState(false);
   const typed = search.trim();
-  const remembered = repertoire.filter((r) => !findSong(songs, r));
-  const isNew = typed && !findSong(songs, typed) && !findSong(remembered, typed);
+  const remembered = repertoire.filter((r) => !findTag(tags, r));
+  const isNew = typed && !findTag(tags, typed) && !findTag(remembered, typed);
 
   const option = (name: string, color: string | undefined) => ({
     value: name,
     label: (
-      <span className="song-option">
-        <SongDot color={color} />
+      <span className="tag-option">
+        <TagDot color={color} />
         {name}
       </span>
     ),
     name,
   });
   const options = [
-    ...songs.map((s) => option(s, songColor(c.songs, songs, s))),
+    ...tags.map((s) => option(s, tagColor(c.tags, tags, s))),
     ...(remembered.length
       ? [
           {
-            label: t('songs.remembered'),
-            title: t('songs.remembered'),
+            label: t('tags.remembered'),
+            title: t('tags.remembered'),
             options: remembered.map((r) => option(r, undefined)),
           },
         ]
@@ -237,16 +237,16 @@ export function SongSelect({ track }: { track: Track }) {
             <Button
               type="text"
               block
-              className="song-create"
+              className="tag-create"
               icon={<PlusOutlined />}
               onMouseDown={(e) => e.preventDefault()}
               onClick={create}
             >
-              {t('songs.createNamed', { name: typed })}
+              {t('tags.createNamed', { name: typed })}
             </Button>
           ) : (
-            <Typography.Text type="secondary" className="song-create-hint">
-              {t('songs.typeToCreate')}
+            <Typography.Text type="secondary" className="tag-create-hint">
+              {t('tags.typeToCreate')}
             </Typography.Text>
           )}
         </>

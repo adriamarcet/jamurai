@@ -22,7 +22,7 @@ function namingNow(t: T): { date: string; naming: NamingOptions } {
     naming: {
       numbering: ex.numbering,
       prefix: ex.prefix ?? date,
-      addSong: ex.addSong,
+      addTag: ex.addTag,
       favoriteText: ex.favoriteText ?? t('export.favoriteWord'),
       rootFolder: ex.rootFolder,
       extension: ex.format,

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-/** Song names (tags) used before, remembered for the next rehearsals. */
+/** Tag names (tags) used before, remembered for the next rehearsals. */
 interface RepertoireState {
   tags: string[];
   remember: (tag: string) => void;

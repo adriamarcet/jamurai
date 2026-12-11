@@ -9,7 +9,7 @@ export interface Track {
   /** Cut found by the analysis (or by a split/join), for "Reset trim". */
   origStart: number;
   origEnd: number;
-  /** Empty means "use the default name" (tag, or "Track NN"). */
+  /** Empty means "use the default name" ("Track NN"); never the tag. */
   name: string;
   tag: string | null;
   favorite: boolean;
@@ -312,7 +312,7 @@ export function fadeGain(t: Pick<Track, 'start' | 'end' | 'fadeIn' | 'fadeOut'>,
   return g;
 }
 
-/** Undo history of any snapshot (the editor keeps tracks and songs together). */
+/** Undo history of any snapshot (the editor keeps tracks and tags together). */
 export interface History<T = Track[]> {
   past: T[];
   future: T[];

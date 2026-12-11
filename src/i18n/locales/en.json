@@ -93,8 +93,8 @@
     "overviewLabel": "Waveform of the whole {{duration}} rehearsal with {{count}} tracks. Click to go to a track.",
     "untitled": "Track {{n}}",
     "name": "Track name",
-    "tag": "Song",
-    "tagPlaceholder": "Song (tag)",
+    "tag": "Tag",
+    "tagPlaceholder": "Tag",
     "favorite": "Mark as favorite",
     "unfavorite": "Remove from favorites",
     "play": "Play {{track}}",
@@ -120,7 +120,7 @@
     "staleHelp": "Your tracks stay as they are until you cut again. Cutting again discards your edits.",
     "recut": "Cut again",
     "recutConfirm": "Cut again? Your edits and undo history are lost.",
-    "filterTag": "Filter by song",
+    "filterTag": "Filter by tag",
     "onlyFavorites": "Favorites only",
     "keys": "Space: play or pause. ← →: 5 s. ↑ ↓: previous or next track.",
     "noMatch": "No track matches the filter",
@@ -158,25 +158,25 @@
     "saveOne": "Save only {{track}}",
     "saveOneHelp": "Saves only this track with the options of the bar below."
   },
-  "songs": {
-    "title": "Songs",
-    "empty": "Create the rehearsal’s songs to group and colour their tracks.",
-    "new": "New song",
-    "newTitle": "New song",
+  "tags": {
+    "title": "Tags",
+    "empty": "Create tags to group and colour the tracks: songs, solos, anything you like.",
+    "new": "New tag",
+    "newTitle": "New tag",
     "create": "Create",
-    "createNamed": "New song “{{name}}”",
-    "typeToCreate": "Type a name and press Enter to create a song.",
-    "name": "Song name",
+    "createNamed": "New tag “{{name}}”",
+    "typeToCreate": "Type a name and press Enter to create a tag.",
+    "name": "Tag name",
     "rename": "Rename",
     "renameTitle": "Rename “{{name}}”",
     "delete": "Delete",
     "deleteTitle": "Delete “{{name}}”?",
-    "deleteHelp_one": "Its track is left without a song. You can undo it.",
-    "deleteHelp_other": "Its {{count}} tracks are left without a song. You can undo it.",
+    "deleteHelp_one": "Its track is left without a tag. You can undo it.",
+    "deleteHelp_other": "Its {{count}} tracks are left without a tag. You can undo it.",
     "options": "Options for “{{name}}”",
     "count_one": "{{count}} track",
     "count_other": "{{count}} tracks",
-    "remembered": "From other rehearsals"
+    "remembered": "Tags from other rehearsals"
   },
   "common": {
     "cancel": "Cancel"
@@ -200,7 +200,7 @@
       "Never distorts: peaks stay at −1 dB or below."
     ],
     "favoritesOnly": "Favorites only",
-    "folderPerTag": "One folder per song",
+    "folderPerTag": "One folder per tag",
     "date": "Rehearsal date",
     "names": "File names",
     "preview": "Preview: {{name}}",
@@ -232,12 +232,12 @@
     "number": {
       "none": "None",
       "rehearsal": "In rehearsal order",
-      "song": "Within each song"
+      "tag": "Within each tag"
     },
     "prefix": "Common prefix",
     "useDate": "Use the date",
     "none": "None",
-    "addSong": "Add the song to the name",
+    "addTag": "Add the tag to the name",
     "favoriteText": "Text for favorites",
     "rootFolder": "Main folder",
     "example": "Example: {{name}}",
