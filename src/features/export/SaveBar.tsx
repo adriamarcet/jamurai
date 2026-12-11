@@ -48,7 +48,7 @@ function useNarrow() {
 
 type Plan = ReturnType<typeof useSavePlan>;
 
-/** "Names ▾": numbering, prefix, song in the name, favorite text, main folder. */
+/** "Names ▾": numbering, prefix, tag in the name, favorite text, main folder. */
 function NamesPanel({ p }: { p: Plan }) {
   const { t } = useTranslation();
   const { ex } = p;
@@ -63,7 +63,7 @@ function NamesPanel({ p }: { p: Plan }) {
           aria-labelledby="names-numbering"
           value={ex.numbering}
           onChange={(e) => ex.set({ numbering: e.target.value as Numbering })}
-          options={(['none', 'rehearsal', 'song'] as const).map((v) => ({ value: v, label: t(`names.number.${v}`) }))}
+          options={(['none', 'rehearsal', 'tag'] as const).map((v) => ({ value: v, label: t(`names.number.${v}`) }))}
           className="names-numbering"
         />
       </div>
@@ -82,8 +82,8 @@ function NamesPanel({ p }: { p: Plan }) {
             {t('names.useDate')}
           </Button>
         </Space.Compact>
-        <Checkbox checked={ex.addSong} onChange={(e) => ex.set({ addSong: e.target.checked })}>
-          {t('names.addSong')}
+        <Checkbox checked={ex.addTag} onChange={(e) => ex.set({ addTag: e.target.checked })}>
+          {t('names.addTag')}
         </Checkbox>
       </div>
       <div className="names-field">

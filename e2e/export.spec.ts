@@ -45,8 +45,8 @@ async function prepare(page: Page) {
   await rows.nth(1).getByLabel('Nombre de la pista').fill('Ruta 66');
   await rows.nth(1).getByLabel('Nombre de la pista').press('Enter');
   await rows.nth(1).getByRole('button', { name: 'Marcar como favorita' }).click();
-  await rows.nth(1).getByLabel('Canción', { exact: true }).fill('Ruta 66');
-  await rows.nth(1).getByLabel('Canción', { exact: true }).press('Enter');
+  await rows.nth(1).getByLabel('Tag', { exact: true }).fill('Ruta 66');
+  await rows.nth(1).getByLabel('Tag', { exact: true }).press('Enter');
   // Bring back the short fragment and join it to the second track.
   // Under heavy load Firefox can drop these clicks while the rows re-render
   // after the song field closes: retry until the panel opens and the fragment is back.
@@ -89,25 +89,26 @@ test('saves a ZIP of WAVs at original quality with the edits applied', async ({ 
 
   const { name, zip } = await saveZip(page);
   const date = name.match(/^Jamurai_(\d{4}-\d{2}-\d{2})\.zip$/)![1];
-  expect([...zip.keys()]).toEqual([
+  // A folder per tag by default: the tagged track goes into its folder.
+  expect([...zip.keys()].filter((n) => !n.endsWith('/'))).toEqual([
     `${date} - 01 - Pista 01.wav`,
-    `${date} - 02 - Ruta 66 FAVORITA.wav`,
+    `Ruta 66/${date} - 02 - Ruta 66 FAVORITA.wav`,
     `${date} - 03 - Pista 03.wav`,
   ]);
-  const [first, second] = [...zip.values()];
+  const [first, second] = [...zip.entries()].filter(([n]) => !n.endsWith('/')).map(([, v]) => v);
   expect(wavSeconds(first!)).toBeCloseTo(18.5, 1); // 20.5 s minus the 2 s trimmed
   expect(wavSeconds(second!)).toBeCloseTo(31, 0); // song + fragment, spliced dry
   expect(first!.readUInt16LE(34)).toBe(16);
   expect(first!.readUInt32LE(24)).toBe(22050);
 });
 
-test('saves only favorites as MP3 inside a folder per song', async ({ page }) => {
+test('saves only favorites as MP3 inside a folder per tag', async ({ page }) => {
   await prepare(page);
   await pick(page, 'MP3');
   await pick(page, '192');
   await expect(page.getByLabel('Normalizar volumen')).toBeChecked();
   await page.locator('.save-bar').getByLabel('Solo favoritas').check();
-  await page.getByLabel('Una carpeta por canción').check();
+  await expect(page.getByLabel('Una carpeta por tag')).toBeChecked();
 
   const { zip } = await saveZip(page);
   const files = [...zip.entries()].filter(([n]) => !n.endsWith('/'));
@@ -141,6 +142,7 @@ test('saves loose files in a folder where the browser allows it', async ({ page,
   });
   await prepare(page);
   await pick(page, 'WAV');
+  await page.getByLabel('Una carpeta por tag').uncheck();
   await page.getByRole('button', { name: 'Vista previa y más formas de guardar' }).click();
   await page.getByRole('button', { name: 'Guardar en una carpeta' }).click();
   await expect(page.getByText(/guardadas en la carpeta Jamurai_/)).toBeVisible();
@@ -163,12 +165,12 @@ test('saves loose files in a folder where the browser allows it', async ({ page,
   expect(files[1]).toMatch(/^Jamurai_[\d-]+\/[\d-]+ - 02 - Ruta 66 FAVORITA\.wav:\d+$/);
 });
 
-test('names: numbering within songs, own prefix, no favorite text, main folder', async ({ page }) => {
+test('names: numbering within tags, own prefix, no favorite text, main folder', async ({ page }) => {
   await prepare(page);
   await pick(page, 'WAV');
   const names = page.locator('.names-panel');
   await page.locator('.save-bar').getByRole('button', { name: 'Nombres de archivo' }).click();
-  await names.getByLabel('Dentro de cada canción').check();
+  await names.getByLabel('Dentro de cada tag').check();
   await names.getByLabel('Prefijo común').fill('Los Martes');
   await names.getByLabel('Texto para favoritas').fill('');
   await names.getByLabel('Carpeta principal').fill('Ensayo');
@@ -177,7 +179,7 @@ test('names: numbering within songs, own prefix, no favorite text, main folder',
   const { zip } = await saveZip(page);
   expect([...zip.keys()].filter((n) => !n.endsWith('/'))).toEqual([
     'Ensayo/Los Martes - 01 - Pista 01.wav',
-    'Ensayo/Los Martes - 01 - Ruta 66.wav',
+    'Ensayo/Ruta 66/Los Martes - 01 - Ruta 66.wav',
     'Ensayo/Los Martes - 02 - Pista 03.wav',
   ]);
 });

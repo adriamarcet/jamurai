@@ -140,7 +140,7 @@ export async function forget(id: string) {
 export function currentDoc(): SessionDoc | null {
   const { file, settings, analysis } = useSession.getState();
   const { fingerprint: fp } = usePersistence.getState();
-  const { tracks, songs, durationSec } = useEditor.getState();
+  const { tracks, tags, durationSec } = useEditor.getState();
   if (!file || !fp || analysis.status !== 'done' || !tracks.length) return null;
   return {
     format: 'jamurai',
@@ -148,7 +148,7 @@ export function currentDoc(): SessionDoc | null {
     audio: { name: file.name, size: file.size, fingerprint: fp, durationSec },
     settings,
     tracks,
-    songs,
+    songs: tags, // kept as "songs" in the format, so older files and versions still read it
     exportDate: useExport.getState().date,
     savedAt: Date.now(),
   };
@@ -186,7 +186,7 @@ export function startAutosave(): () => void {
   };
   const unsubs = [
     useEditor.subscribe((s, prev) => {
-      if (s.tracks !== prev.tracks || s.songs !== prev.songs) schedule();
+      if (s.tracks !== prev.tracks || s.tags !== prev.tags) schedule();
     }),
     useSession.subscribe((s, prev) => {
       if (s.settings !== prev.settings) schedule();

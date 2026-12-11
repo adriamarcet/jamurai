@@ -1,6 +1,6 @@
 import { DEFAULT_SETTINGS, SETTING_LIMITS, sanitizeSetting } from '../audio/silence';
 import type { CutSettings } from '../audio/types';
-import { normalizeSongs } from '../state/songs';
+import { normalizeTags } from '../state/tags';
 import { heads, newId, sanitizeLinks, type Track } from '../state/tracks';
 
 /**
@@ -21,7 +21,11 @@ export interface SessionDoc {
   };
   settings: CutSettings;
   tracks: Track[];
-  /** Songs in creation order (gives each its colour). Missing in older files: taken from the tags. */
+  /**
+   * Tags of the rehearsal in creation order (gives each its colour). Called
+   * "songs" in the format for compatibility; missing in older files: taken
+   * from the tracks.
+   */
   songs: string[];
   /** Date for file names, if the person changed it. */
   exportDate: string | null;
@@ -108,7 +112,7 @@ export function parseJamurai(text: string): SessionDoc {
   });
   parsed.sort((x, y) => x.origStart - y.origStart || x.start - y.start);
   const tracks = sanitizeLinks(parsed);
-  const songs = normalizeSongs(
+  const songs = normalizeTags(
     Array.isArray(raw.songs) ? raw.songs.filter((x): x is string => typeof x === 'string') : [],
     tracks,
   );

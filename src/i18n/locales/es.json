@@ -93,8 +93,8 @@
     "overviewLabel": "Onda del ensayo completo, {{duration}}, con {{count}} pistas. Haz clic para ir a una pista.",
     "untitled": "Pista {{n}}",
     "name": "Nombre de la pista",
-    "tag": "Canción",
-    "tagPlaceholder": "Canción (tag)",
+    "tag": "Tag",
+    "tagPlaceholder": "Tag",
     "favorite": "Marcar como favorita",
     "unfavorite": "Quitar de favoritas",
     "play": "Escuchar {{track}}",
@@ -120,7 +120,7 @@
     "staleHelp": "Tus pistas no cambian hasta que vuelvas a cortar. Volver a cortar descarta tus ediciones.",
     "recut": "Volver a cortar",
     "recutConfirm": "¿Volver a cortar? Se pierden tus ediciones y el historial de deshacer.",
-    "filterTag": "Filtrar por canción",
+    "filterTag": "Filtrar por tag",
     "onlyFavorites": "Solo favoritas",
     "keys": "Espacio: escuchar o pausar. ← →: 5 s. ↑ ↓: pista anterior o siguiente.",
     "noMatch": "Ninguna pista coincide con el filtro",
@@ -158,25 +158,25 @@
     "saveOne": "Guardar solo {{track}}",
     "saveOneHelp": "Guarda solo esta pista con las opciones de la barra de abajo."
   },
-  "songs": {
-    "title": "Canciones",
-    "empty": "Crea las canciones del ensayo para agrupar y colorear sus pistas.",
-    "new": "Nueva canción",
-    "newTitle": "Nueva canción",
+  "tags": {
+    "title": "Tags",
+    "empty": "Crea tags para agrupar y colorear las pistas: canciones, solos, lo que quieras.",
+    "new": "Nuevo tag",
+    "newTitle": "Nuevo tag",
     "create": "Crear",
-    "createNamed": "Nueva canción «{{name}}»",
-    "typeToCreate": "Escribe un nombre y pulsa Enter para crear una canción.",
-    "name": "Nombre de la canción",
+    "createNamed": "Nuevo tag «{{name}}»",
+    "typeToCreate": "Escribe un nombre y pulsa Enter para crear un tag.",
+    "name": "Nombre del tag",
     "rename": "Renombrar",
     "renameTitle": "Renombrar «{{name}}»",
     "delete": "Borrar",
     "deleteTitle": "¿Borrar «{{name}}»?",
-    "deleteHelp_one": "Su pista se queda sin canción. Puedes deshacerlo.",
-    "deleteHelp_other": "Sus {{count}} pistas se quedan sin canción. Puedes deshacerlo.",
+    "deleteHelp_one": "Su pista se queda sin tag. Puedes deshacerlo.",
+    "deleteHelp_other": "Sus {{count}} pistas se quedan sin tag. Puedes deshacerlo.",
     "options": "Opciones de «{{name}}»",
     "count_one": "{{count}} pista",
     "count_other": "{{count}} pistas",
-    "remembered": "De otros ensayos"
+    "remembered": "Tags de otros ensayos"
   },
   "common": {
     "cancel": "Cancelar"
@@ -200,7 +200,7 @@
       "Nunca distorsiona: no pasa de −1 dB de pico."
     ],
     "favoritesOnly": "Solo favoritas",
-    "folderPerTag": "Una carpeta por canción",
+    "folderPerTag": "Una carpeta por tag",
     "date": "Fecha del ensayo",
     "names": "Nombres de archivo",
     "preview": "Vista previa: {{name}}",
@@ -232,12 +232,12 @@
     "number": {
       "none": "No",
       "rehearsal": "En orden del ensayo",
-      "song": "Dentro de cada canción"
+      "tag": "Dentro de cada tag"
     },
     "prefix": "Prefijo común",
     "useDate": "Usar la fecha",
     "none": "Ninguno",
-    "addSong": "Añadir la canción al nombre",
+    "addTag": "Añadir el tag al nombre",
     "favoriteText": "Texto para favoritas",
     "rootFolder": "Carpeta principal",
     "example": "Ejemplo: {{name}}",

@@ -22,7 +22,7 @@ interface ExportPrefs {
   numbering: Numbering;
   /** Common prefix; null means the rehearsal date. */
   prefix: string | null;
-  addSong: boolean;
+  addTag: boolean;
   /** Text after favorites; null means the word of the interface language ("FAVORITA"). */
   favoriteText: string | null;
   rootFolder: string;
@@ -46,27 +46,42 @@ export const DEFAULT_EXPORT: ExportPrefs = {
   bitrate: 320,
   normalize: { wav: false, mp3: true },
   favoritesOnly: false,
-  folderPerTag: false,
+  folderPerTag: true,
   numbering: 'rehearsal',
   prefix: null,
-  addSong: true,
+  addTag: false,
   favoriteText: null,
   rootFolder: '',
 };
 
-const NAME_KEYS = ['numbering', 'prefix', 'addSong', 'favoriteText', 'rootFolder'] as const;
+const NAME_KEYS = ['numbering', 'prefix', 'addTag', 'favoriteText', 'rootFolder'] as const;
 
-/** Saved options from before the name options (three fixed templates). */
+export const EXPORT_VERSION = 2;
+
+/**
+ * Saved options from older versions.
+ * - 0: three fixed templates, before the name options.
+ * - 1: "songs" became "tags": the tag picks the folder (one folder per tag, on)
+ *   and stays out of the name (off), once for everybody; then they are remembered.
+ */
 export function migrateExportPrefs(old: Record<string, unknown>, version: number): Partial<ExportPrefs> {
-  if (version >= 1) return old as Partial<ExportPrefs>;
-  const { template, ...rest } = old;
-  const names: Partial<ExportPrefs> =
-    template === 'number-title'
-      ? { numbering: 'rehearsal', prefix: '' }
-      : template === 'title'
-        ? { numbering: 'none', prefix: '' }
-        : { numbering: 'rehearsal', prefix: null };
-  return { ...(rest as Partial<ExportPrefs>), ...names };
+  let out: Record<string, unknown> = old;
+  if (version < 1) {
+    const { template, ...rest } = out;
+    const names: Partial<ExportPrefs> =
+      template === 'number-title'
+        ? { numbering: 'rehearsal', prefix: '' }
+        : template === 'title'
+          ? { numbering: 'none', prefix: '' }
+          : { numbering: 'rehearsal', prefix: null };
+    out = { ...rest, ...names };
+  }
+  if (version < 2) {
+    const rest = { ...out };
+    delete rest.addSong;
+    out = { ...rest, folderPerTag: true, addTag: false, ...(rest.numbering === 'song' ? { numbering: 'tag' } : {}) };
+  }
+  return out as Partial<ExportPrefs>;
 }
 
 let current: { cancel: () => void } | null = null;
@@ -114,7 +129,7 @@ export const useExport = create<ExportState>()(
     }),
     {
       name: 'jamurai.export',
-      version: 1,
+      version: EXPORT_VERSION,
       migrate: (old, version) => migrateExportPrefs((old ?? {}) as Record<string, unknown>, version),
       partialize: (s): ExportPrefs => ({
         format: s.format,
@@ -124,7 +139,7 @@ export const useExport = create<ExportState>()(
         folderPerTag: s.folderPerTag,
         numbering: s.numbering,
         prefix: s.prefix,
-        addSong: s.addSong,
+        addTag: s.addTag,
         favoriteText: s.favoriteText,
         rootFolder: s.rootFolder,
       }),

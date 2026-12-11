@@ -12,16 +12,16 @@ const contrast = (a: string, b: string) => {
   return (x! + 0.05) / (y! + 0.05);
 };
 
-describe('song and piece colours', () => {
+describe('tag and piece colours', () => {
   it.each(['light', 'dark'] as const)('stand out from the page and the rows in %s (≥ 3:1)', (scheme) => {
     const p = palette[scheme];
-    for (const c of [...p.songs, ...p.segments]) {
+    for (const c of [...p.tags, ...p.segments]) {
       expect(contrast(c, p.surface)).toBeGreaterThanOrEqual(3);
       expect(contrast(c, p.bg)).toBeGreaterThanOrEqual(3);
     }
   });
 
   it('are all different', () => {
-    for (const scheme of ['light', 'dark'] as const) expect(new Set(palette[scheme].songs).size).toBe(8);
+    for (const scheme of ['light', 'dark'] as const) expect(new Set(palette[scheme].tags).size).toBe(8);
   });
 });
