@@ -26,15 +26,23 @@ interface ExportPrefs {
   /** Text after favorites; null means the word of the interface language ("FAVORITA"). */
   favoriteText: string | null;
   rootFolder: string;
+  /** Write title, artist, album… into the files. */
+  writeTags: boolean;
+  /** Artist or band, remembered across rehearsals. */
+  artist: string;
+  genre: string;
 }
 
 interface ExportState extends ExportPrefs {
   /** Rehearsal date for file names, when the person changed it. Not remembered. */
   date: string | null;
+  /** Album for the files' tags, when the person changed it; saved with the session. */
+  album: string | null;
   run: ExportStatus;
   set: (p: Partial<ExportPrefs>) => void;
   setNormalize: (on: boolean) => void;
   setDate: (d: string | null) => void;
+  setAlbum: (a: string | null) => void;
   start: (file: File, items: PlanItem[], destination: Destination, target: SaveTarget, name: string) => void;
   resetNames: () => void;
   cancel: () => void;
@@ -52,6 +60,9 @@ export const DEFAULT_EXPORT: ExportPrefs = {
   addTag: false,
   favoriteText: null,
   rootFolder: '',
+  writeTags: true,
+  artist: '',
+  genre: '',
 };
 
 const NAME_KEYS = ['numbering', 'prefix', 'addTag', 'favoriteText', 'rootFolder'] as const;
@@ -91,10 +102,12 @@ export const useExport = create<ExportState>()(
     (set, get) => ({
       ...DEFAULT_EXPORT,
       date: null,
+      album: null,
       run: { status: 'idle' },
       set: (p) => set(p),
       setNormalize: (on) => set((s) => ({ normalize: { ...s.normalize, [s.format]: on } })),
       setDate: (date) => set({ date }),
+      setAlbum: (album) => set({ album }),
       start: (file, items, destination, target, name) => {
         const { format, bitrate, normalize } = get();
         set({ run: { status: 'running', ratio: 0, remainingSec: null, path: items[0]?.path ?? '', target } });
@@ -142,6 +155,9 @@ export const useExport = create<ExportState>()(
         addTag: s.addTag,
         favoriteText: s.favoriteText,
         rootFolder: s.rootFolder,
+        writeTags: s.writeTags,
+        artist: s.artist,
+        genre: s.genre,
       }),
     },
   ),

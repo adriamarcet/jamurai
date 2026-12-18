@@ -62,6 +62,9 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 | `src/features/editor/` | Onda general, lista de pistas, onda con handles y lupa, eliminadas, atajos y sincronización con el análisis |
 | `src/features/analysis/` | Panel de ajustes de corte y panel de análisis/resultado |
 | `src/export/naming.ts` | Nombres de archivo (numeración, prefijo, tag, texto de favoritas, carpeta principal), carpeta por tag, sufijos de repetidos, árbol de vista previa |
+| `src/export/tags.ts` | Datos que se escriben en cada archivo (título, artista, álbum…), sugerencias de género |
+| `src/audio/id3.ts` | Etiqueta ID3v2.3 (Latin-1 o UTF-16) |
+| `src/audio/riffInfo.ts` | `LIST/INFO` en Windows-1252 y cola del WAV (`LIST/INFO` + chunk `id3 `) |
 | `src/export/loudness.ts` | Medidor de loudness BS.1770 (LUFS integrado) y pico; ganancia de normalización |
 | `src/export/render.ts` | Pista con ganancia y fundidos; WAV a calidad original y MP3 en streaming |
 | `src/export/export.worker.ts`, `exportClient.ts`, `exportProtocol.ts` | Worker de guardado: ZIP o carpeta, progreso, cancelar, destino (archivo elegido, OPFS o memoria) |
@@ -168,22 +171,28 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
    - Resultado `[carpeta del tag/][prefijo - ][NN - ][tag - ]nombre[ FAVORITA].ext`; sin nombre → "Pista NN" (nunca el tag). El tag no se repite si coincide con el nombre. Ejemplo con el nombre real de la primera pista y "Volver a los valores por defecto".
    - Se quitan los caracteres que dan problemas en Windows/macOS/Linux y los repetidos reciben " (2)", " (3)"…
    - Se recuerdan entre visitas (`jamurai.export`, versión 2). Las tres plantillas antiguas se migran: "Fecha - Nº - Título" → numerar + prefijo fecha; "Nº - Título" → numerar sin prefijo; "Título" → ni número ni prefijo. Al pasar de canciones a tags (versión 2) se activa una vez "Una carpeta por tag" y se desactiva "Añadir el tag al nombre" para todos; después se recuerda lo que elijas.
-7. **Guardar ZIP ▴**: botón partido; la flecha despliega hacia arriba, dentro de la barra y justo encima del botón, la **vista previa** (árbol de archivos del ZIP) y debajo **Guardar en una carpeta** (solo donde existe `showDirectoryPicker`, Chrome/Edge: crea dentro una carpeta `Jamurai_AAAA-MM-DD` con los archivos sueltos) y **Descargar proyecto .jamurai**.
-8. **Guardar ZIP** (`Jamurai_AAAA-MM-DD.zip`, sin comprimir porque el audio no gana nada): se escribe en disco mientras se genera, nunca entero en memoria.
+7. **Datos del álbum ▾** (panel como el de Nombres; en móvil dentro de Opciones): metadatos dentro de cada archivo para reproductores, móviles, coches y programas de grabar CD.
+   - **Escribir datos en los archivos** (activado por defecto). **Artista o grupo** y **Género** (sugerencias y texto libre) se recuerdan entre ensayos; **Álbum** (por defecto "Ensayo AAAA-MM-DD"; "Usar la fecha" vuelve a él) se guarda con la sesión. El año es la Fecha del ensayo. Ejemplo en vivo con la primera pista.
+   - Título = nombre de la pista como en el archivo pero sin prefijo, número ni "FAVORITA" (con el tag delante si "Añadir el tag al nombre"); "Pista NN" sin nombre. Número = el del nombre del archivo (el real al guardar solo favoritas; el orden del ensayo si no se numera) / total de filas (o del tag si se numera dentro de cada tag). El tag va como agrupación.
+   - **MP3**: ID3v2.3 delante del audio (Latin-1 o UTF-16): `TIT2`, `TPE1`, `TPE2` (= artista), `TALB`, `TCON`, `TYER` + `TDAT`, `TRCK` "N/total", `TIT1` y `GRP1` (agrupación; Apple Music lee `GRP1`), `TSSE` "Jamurai". No se usa la etiqueta de `mediabunny` (v2.4).
+   - **WAV**: tras `data` (y su byte de relleno), `LIST/INFO` (`INAM`, `IART`, `IPRD`, `IGNR`, `ICRD`, `ITRK`, `ISFT`; Windows-1252, lo que no cabe pierde el acento o queda "?") y un chunk `id3 ` con la misma etiqueta; el tamaño RIFF los cuenta.
+   - Todavía sin portada ni `.cue` para CD-Text (se pueden sacar después de los mismos datos).
+8. **Guardar ZIP ▴**: botón partido; la flecha despliega hacia arriba, dentro de la barra y justo encima del botón, la **vista previa** (árbol de archivos del ZIP) y debajo **Guardar en una carpeta** (solo donde existe `showDirectoryPicker`, Chrome/Edge: crea dentro una carpeta `Jamurai_AAAA-MM-DD` con los archivos sueltos) y **Descargar proyecto .jamurai**.
+9. **Guardar ZIP** (`Jamurai_AAAA-MM-DD.zip`, sin comprimir porque el audio no gana nada): se escribe en disco mientras se genera, nunca entero en memoria.
    - Chrome/Edge: diálogo "Guardar como" y escritura directa en el archivo elegido.
    - Firefox/Safari: se escribe en el almacenamiento privado del navegador (OPFS) y luego se descarga. Los temporales de más de una hora se borran al guardar de nuevo.
-9. **Guardar** en cada fila (también en las uniones): guarda solo esa pista como archivo suelto (sin ZIP ni carpetas), con el formato, la normalización y el nombre que tendría en el ZIP.
-10. Todo se hace en un Web Worker, decodificando el original de una pasada por trozo (sin saltos, así que sin clics en MP3/AAC). Mientras guarda, la barra muestra el archivo en curso, el progreso, el tiempo restante y **Cancelar guardado**, que borra lo escrito a medias. Al terminar, aviso en la barra: "N pistas guardadas en …" o "Guardada …".
-11. Móvil (< 720 px): la barra muestra el resumen, **Opciones** (abre las opciones en un panel que sube desde abajo) y **Guardar ZIP ▴**.
+10. **Guardar** en cada fila (también en las uniones): guarda solo esa pista como archivo suelto (sin ZIP ni carpetas), con el formato, la normalización y el nombre que tendría en el ZIP.
+11. Todo se hace en un Web Worker, decodificando el original de una pasada por trozo (sin saltos, así que sin clics en MP3/AAC). Mientras guarda, la barra muestra el archivo en curso, el progreso, el tiempo restante y **Cancelar guardado**, que borra lo escrito a medias. Al terminar, aviso en la barra: "N pistas guardadas en …" o "Guardada …".
+12. Móvil (< 720 px): la barra muestra el resumen, **Opciones** (abre las opciones en un panel que sube desde abajo) y **Guardar ZIP ▴**.
 
 ## 9. Sesión, ensayos recientes y .jamurai
 
-1. **Guardado automático** en IndexedDB, 0,4 s después de cada cambio y al ocultar la pestaña: nombre, tamaño y huella del audio, ajustes de corte, todas las pistas (recortes, partes, uniones y enlaces rotos, nombres, tags, favoritas, fundidos, eliminadas) y la fecha de guardado elegida. **Nunca el audio**. El análisis (envolvente, ≈ 6 MB por hora) se guarda aparte para continuar sin volver a analizar. El historial de deshacer no se guarda.
+1. **Guardado automático** en IndexedDB, 0,4 s después de cada cambio y al ocultar la pestaña: nombre, tamaño y huella del audio, ajustes de corte, todas las pistas (recortes, partes, uniones y enlaces rotos, nombres, tags, favoritas, fundidos, eliminadas), la fecha de guardado elegida y el álbum si se cambió. Al elegir otro audio, fecha y álbum vuelven a los suyos. **Nunca el audio**. El análisis (envolvente, ≈ 6 MB por hora) se guarda aparte para continuar sin volver a analizar. El historial de deshacer no se guarda.
 2. Huella del audio: SHA-256 del tamaño y del primer y último MB (rápida con archivos de 2 GB). Cambia si el archivo se recorta o se recodifica.
 3. Los cortes automáticos sin tocar nunca sustituyen un trabajo guardado del mismo audio.
 4. **Ensayos recientes** en el estado vacío (los 20 últimos, el más reciente primero): nombre, pistas, duración y cuándo se guardó, con **Continuar** y **Olvidar** (con confirmación; no toca el audio). Si el navegador no deja usar IndexedDB (ventana privada), se avisa.
 5. **Continuar** pide el audio ("Elige el audio de «…» para continuar", con nombre y tamaño). Si el archivo no tiene la misma huella: "Este no es el audio de «…»" y no se carga.
-6. **Descargar proyecto .jamurai** (en el desplegable de Guardar ZIP ▴): JSON con los mismos datos, sin audio ni análisis. Versión de formato **2** (añade `next` a cada pista); los archivos y sesiones guardadas de la versión 1 se leen como pistas sin enlaces. **Abrir proyecto .jamurai** (en recientes) lo lee, valida cada campo (recortes dentro del audio, ajustes en rango, ids únicos, enlaces a pistas que existen, una sola entrada por pista y sin ciclos) y pide el audio igual que Continuar. Errores: no es un .jamurai, versión más nueva, dañado.
+6. **Descargar proyecto .jamurai** (en el desplegable de Guardar ZIP ▴): JSON con los mismos datos, sin audio ni análisis. Versión de formato **2** (añade `next` a cada pista; `exportAlbum` es opcional y los archivos sin él usan el álbum por defecto); los archivos y sesiones guardadas de la versión 1 se leen como pistas sin enlaces. **Abrir proyecto .jamurai** (en recientes) lo lee, valida cada campo (recortes dentro del audio, ajustes en rango, ids únicos, enlaces a pistas que existen, una sola entrada por pista y sin ciclos) y pide el audio igual que Continuar. Errores: no es un .jamurai, versión más nueva, dañado.
 
 ## 10. Instalable y sin conexión
 

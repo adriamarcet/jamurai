@@ -8,7 +8,9 @@ import {
   canEncodeAudio,
   type StreamTargetChunk,
 } from 'mediabunny';
+import { id3v23 } from '../audio/id3';
 import type { RangeReader } from '../audio/rangeReader';
+import { wavTrailer } from '../audio/riffInfo';
 import { encodeFrames, wavHeader } from '../audio/wavWriter';
 import { fadeGain } from '../state/tracks';
 import { LoudnessMeter, normalizationGain } from './loudness';
@@ -103,11 +105,13 @@ export function wavFile(
 ): { size: number; stream: ReadableStream<Uint8Array> } {
   const fmt = reader.writeFormat;
   const frames = frameCount(reader, item);
-  const header = wavHeader(reader.channels, frames, fmt);
+  const dataBytes = frames * reader.channels * (fmt.bitDepth / 8);
+  const trailer = wavTrailer(item.tags, dataBytes);
+  const header = wavHeader(reader.channels, frames, fmt, trailer.length);
   const it = rendered(reader, item, gain, ctl);
   let headerSent = false;
   return {
-    size: header.length + frames * reader.channels * (fmt.bitDepth / 8),
+    size: header.length + dataBytes + trailer.length,
     stream: new ReadableStream<Uint8Array>({
       async pull(controller) {
         if (!headerSent) {
@@ -117,8 +121,10 @@ export function wavFile(
         }
         try {
           const next = await it.next();
-          if (next.done) controller.close();
-          else controller.enqueue(encodeFrames(next.value, fmt));
+          if (next.done) {
+            if (trailer.length) controller.enqueue(trailer);
+            controller.close();
+          } else controller.enqueue(encodeFrames(next.value, fmt));
         } catch (err) {
           ctl.fail?.(err);
           throw err;
@@ -178,7 +184,10 @@ async function ensureMp3Encoder() {
   return lameReady;
 }
 
-/** An MP3 file (CBR, no Xing header so it can be written straight through). */
+/**
+ * An MP3 file (CBR, no Xing header so it can be written straight through),
+ * with the ID3v2.3 tag in front. mediabunny's own tag would be 2.4.
+ */
 export function mp3File(
   reader: RangeReader,
   item: PlanItem,
@@ -189,6 +198,9 @@ export function mp3File(
   const { factor, rate, outChannels } = mp3Shape(reader.sampleRate, reader.channels);
   let expected = 0;
   const pipe = new TransformStream<StreamTargetChunk, Uint8Array>({
+    start(controller) {
+      if (item.tags) controller.enqueue(id3v23(item.tags));
+    },
     transform(chunk, controller) {
       if (chunk.position !== expected) throw new Error(`MP3 writer jumped to ${chunk.position}`);
       expected += chunk.data.length;

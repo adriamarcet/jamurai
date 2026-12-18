@@ -121,3 +121,28 @@ describe('file names', () => {
     expect(zipName('2026-12-09')).toBe('Jamurai_2026-12-09.zip');
   });
 });
+
+describe('tags written into the files', () => {
+  const album = { artist: 'Los Jamurai', album: 'Ensayo', genre: 'Rock', date: '2026-12-09' };
+
+  it('has none without album info', () => {
+    expect(buildPlan(tracks(), opts())[0]!.tags).toBeUndefined();
+  });
+
+  it('titles without prefix, number or favorite text, and numbers as in the file name', () => {
+    const plan = buildPlan(tracks(), opts({ album, favoritesOnly: true }));
+    expect(plan.map((p) => p.tags)).toEqual([{ ...album, title: 'Ruta 66', track: 2, total: 3, grouping: '' }]);
+  });
+
+  it('counts within the tag when numbering within tags, and in rehearsal order when not numbering', () => {
+    const t = tracks();
+    t[3]!.tag = 'Canción 1';
+    expect(buildPlan(t, opts({ album, numbering: 'tag', addTag: true }))[2]!.tags).toMatchObject({
+      title: 'Canción 1 - Pista 03',
+      track: 2,
+      total: 2,
+      grouping: 'Canción 1',
+    });
+    expect(buildPlan(t, opts({ album, numbering: 'none' })).map((p) => p.tags!.track)).toEqual([1, 2, 3]);
+  });
+});

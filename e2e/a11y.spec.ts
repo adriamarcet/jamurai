@@ -61,6 +61,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(page.locator('.names-panel')).toBeVisible();
       expect(await audit(page)).toEqual([]);
 
+      // The album info, open in the bar.
+      await page.locator('.save-bar').getByRole('button', { name: 'Datos del álbum' }).click();
+      await expect(page.locator('#save-album')).toBeVisible();
+      expect(await audit(page)).toEqual([]);
+
       // The finished join with one piece chosen for trimming.
       await page.keyboard.press('Escape');
       await expect(page.locator('.link-notice')).toBeHidden();

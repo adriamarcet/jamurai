@@ -271,5 +271,17 @@
       "invalid": "The .jamurai project is damaged and cannot be opened.",
       "storage": "Your work could not be saved in this browser."
     }
+  },
+  "album": {
+    "button": "Album info",
+    "write": "Write info into the files",
+    "help": "Title, artist, album, year, genre and track number, so they show up in players, phones, cars and when burning a CD.",
+    "artist": "Artist or band",
+    "artistPlaceholder": "Your band",
+    "genre": "Genre",
+    "album": "Album",
+    "default": "Rehearsal {{date}}",
+    "year": "Year: {{year}} (the rehearsal date)",
+    "offExample": "Files will be saved without info."
   }
 }

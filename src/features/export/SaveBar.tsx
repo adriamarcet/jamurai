@@ -8,6 +8,7 @@ import {
 } from '@ant-design/icons';
 import {
   Alert,
+  AutoComplete,
   Button,
   Checkbox,
   DatePicker,
@@ -17,6 +18,7 @@ import {
   Radio,
   Segmented,
   Space,
+  Switch,
   Tooltip,
   Tree,
   Typography,
@@ -26,6 +28,7 @@ import { useSyncExternalStore, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { planTree, type Numbering } from '../../export/naming';
 import type { Bitrate } from '../../export/render';
+import { GENRES } from '../../export/tags';
 import { formatBytes } from '../../lib/format';
 import { formatClock } from '../../lib/time';
 import { useExport } from '../../state/exporter';
@@ -47,6 +50,7 @@ function useNarrow() {
 }
 
 type Plan = ReturnType<typeof useSavePlan>;
+type Panel = 'names' | 'album' | 'more';
 
 /** "Names ▾": numbering, prefix, tag in the name, favorite text, main folder. */
 function NamesPanel({ p }: { p: Plan }) {
@@ -118,17 +122,88 @@ function NamesPanel({ p }: { p: Plan }) {
   );
 }
 
+/** "Album ▾": what the files say about themselves (ID3 / RIFF INFO). */
+function AlbumPanel({ p }: { p: Plan }) {
+  const { t } = useTranslation();
+  const { ex } = p;
+  const tags = p.plan[0]?.tags;
+  const example = tags
+    ? [tags.title, tags.artist, tags.album, tags.genre, tags.date?.slice(0, 4), `${tags.track}/${tags.total}`]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
+  const off = !ex.writeTags;
+  return (
+    <div className="names-panel">
+      <div className="names-field">
+        <span className="export-inline">
+          <Switch size="small" id="album-write" checked={ex.writeTags} onChange={(on) => ex.set({ writeTags: on })} />
+          <label htmlFor="album-write" className="album-switch-label">
+            {t('album.write')}
+          </label>
+        </span>
+        <Typography.Text type="secondary" className="names-example">
+          {t('album.help')}
+        </Typography.Text>
+      </div>
+      <div className="names-field">
+        <label className="export-label" htmlFor="album-artist">
+          {t('album.artist')}
+        </label>
+        <Input
+          id="album-artist"
+          disabled={off}
+          value={ex.artist}
+          placeholder={t('album.artistPlaceholder')}
+          onChange={(e) => ex.set({ artist: e.target.value })}
+        />
+        <label className="export-label" htmlFor="album-genre">
+          {t('album.genre')}
+        </label>
+        <AutoComplete
+          id="album-genre"
+          disabled={off}
+          value={ex.genre}
+          options={GENRES.map((g) => ({ value: g }))}
+          filterOption={(input, option) => (option?.value ?? '').toLowerCase().includes(input.toLowerCase())}
+          placeholder={t('names.none')}
+          onChange={(v: string) => ex.set({ genre: v })}
+        />
+      </div>
+      <div className="names-field">
+        <label className="export-label" htmlFor="album-name">
+          {t('album.album')}
+        </label>
+        <Space.Compact block>
+          <Input id="album-name" disabled={off} value={p.album} onChange={(e) => ex.setAlbum(e.target.value)} />
+          <Button disabled={off || ex.album === null} onClick={() => ex.setAlbum(null)}>
+            {t('names.useDate')}
+          </Button>
+        </Space.Compact>
+        <Typography.Text type="secondary" className="names-example">
+          {t('album.year', { year: p.date.slice(0, 4) })}
+        </Typography.Text>
+      </div>
+      <div className="names-field">
+        <Typography.Text type="secondary" className="names-example">
+          {off ? t('album.offExample') : example ? t('names.example', { name: example }) : t('export.nothing')}
+        </Typography.Text>
+      </div>
+    </div>
+  );
+}
+
 /** Every option of the bar (inline on wide screens, in a drawer on phones). */
 function Options({
   p,
   stacked,
-  namesOpen,
-  onToggleNames,
+  open,
+  onToggle,
 }: {
   p: Plan;
   stacked?: boolean;
-  namesOpen: boolean;
-  onToggleNames: () => void;
+  open: Panel | null;
+  onToggle: (which: 'names' | 'album') => void;
 }) {
   const { t, i18n } = useTranslation();
   const { ex, info, wavShape } = p;
@@ -195,13 +270,23 @@ function Options({
       </Checkbox>
       <Button
         size="small"
-        aria-expanded={namesOpen}
+        aria-expanded={open === 'names'}
         aria-controls="save-names"
-        icon={namesOpen ? <UpOutlined /> : <DownOutlined />}
+        icon={open === 'names' ? <UpOutlined /> : <DownOutlined />}
         iconPlacement="end"
-        onClick={onToggleNames}
+        onClick={() => onToggle('names')}
       >
         {t('export.names')}
+      </Button>
+      <Button
+        size="small"
+        aria-expanded={open === 'album'}
+        aria-controls="save-album"
+        icon={open === 'album' ? <UpOutlined /> : <DownOutlined />}
+        iconPlacement="end"
+        onClick={() => onToggle('album')}
+      >
+        {t('album.button')}
       </Button>
       <DatePicker
         size="small"
@@ -336,8 +421,8 @@ export function SaveBar() {
   const p = useSavePlan();
   const narrow = useNarrow();
   const [drawer, setDrawer] = useState(false);
-  const [panel, setPanel] = useState<'names' | 'more' | null>(null);
-  const toggle = (which: 'names' | 'more') => setPanel((cur) => (cur === which ? null : which));
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const toggle = (which: Panel) => setPanel((cur) => (cur === which ? null : which));
   if (!p.file || !p.info) return null;
 
   const summary = t('export.barSummary', {
@@ -361,6 +446,11 @@ export function SaveBar() {
           <NamesPanel p={p} />
         </div>
       )}
+      {!p.running && panel === 'album' && !narrow && (
+        <div className="save-panel is-names" id="save-album">
+          <AlbumPanel p={p} />
+        </div>
+      )}
       {!p.running && panel === 'more' && (
         <div className="save-panel is-more">
           <MorePanel p={p} onDone={() => setPanel(null)} />
@@ -376,7 +466,7 @@ export function SaveBar() {
               {t('export.options')}
             </Button>
           ) : (
-            <Options p={p} namesOpen={panel === 'names'} onToggleNames={() => toggle('names')} />
+            <Options p={p} open={panel} onToggle={toggle} />
           )}
           <SaveButton p={p} open={panel === 'more'} onToggle={() => toggle('more')} />
         </div>
@@ -390,10 +480,15 @@ export function SaveBar() {
           onClose={() => setDrawer(false)}
           className="save-drawer"
         >
-          <Options p={p} stacked namesOpen={panel === 'names'} onToggleNames={() => toggle('names')} />
+          <Options p={p} stacked open={panel} onToggle={toggle} />
           {panel === 'names' && (
             <div className="save-panel is-names" id="save-names">
               <NamesPanel p={p} />
+            </div>
+          )}
+          {panel === 'album' && (
+            <div className="save-panel is-names" id="save-album">
+              <AlbumPanel p={p} />
             </div>
           )}
         </Drawer>

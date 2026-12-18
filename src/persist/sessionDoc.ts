@@ -29,6 +29,8 @@ export interface SessionDoc {
   songs: string[];
   /** Date for file names, if the person changed it. */
   exportDate: string | null;
+  /** Album for the files' tags, if the person changed it. Optional: older files have none. */
+  exportAlbum?: string | null;
   savedAt: number;
 }
 
@@ -125,6 +127,7 @@ export function parseJamurai(text: string): SessionDoc {
     songs,
     exportDate:
       typeof raw.exportDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.exportDate) ? raw.exportDate : null,
+    exportAlbum: typeof raw.exportAlbum === 'string' ? raw.exportAlbum.slice(0, 200) : null,
     savedAt: num(raw.savedAt) ? (raw.savedAt as number) : Date.now(),
   };
 }

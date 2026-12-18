@@ -61,6 +61,8 @@ export async function refreshRecent() {
 export async function openFile(file: File) {
   const { waitingFor } = usePersistence.getState();
   setP({ fingerprint: null, found: null, resume: null, error: null });
+  // Date and album belong to one rehearsal: a new audio starts from its own.
+  useExport.setState({ date: null, album: null });
   if (waitingFor) {
     const fp = await fingerprint(file);
     if (fp !== waitingFor.audio.fingerprint) {
@@ -95,6 +97,7 @@ async function resumeWith(doc: SessionDoc) {
   setP({ waitingFor: null, found: null, resume: doc, error: null });
   useSession.getState().setSettings(doc.settings);
   useExport.getState().setDate(doc.exportDate);
+  useExport.getState().setAlbum(doc.exportAlbum ?? null);
   const cached = await getAnalysis(doc.audio.fingerprint).catch(() => undefined);
   if (cached) useSession.getState().setAnalysisResult(cached);
   else useSession.getState().analyze();
@@ -150,6 +153,7 @@ export function currentDoc(): SessionDoc | null {
     tracks,
     songs: tags, // kept as "songs" in the format, so older files and versions still read it
     exportDate: useExport.getState().date,
+    exportAlbum: useExport.getState().album,
     savedAt: Date.now(),
   };
 }
@@ -192,7 +196,7 @@ export function startAutosave(): () => void {
       if (s.settings !== prev.settings) schedule();
     }),
     useExport.subscribe((s, prev) => {
-      if (s.date !== prev.date) schedule();
+      if (s.date !== prev.date || s.album !== prev.album) schedule();
     }),
     usePersistence.subscribe((s, prev) => {
       if (s.found !== prev.found || s.fingerprint !== prev.fingerprint) schedule();

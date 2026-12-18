@@ -886,3 +886,7 @@ html:has(.save-bar) {
   padding: 4px 12px;
   font-size: 13px;
 }
+
+.album-switch-label {
+  margin-inline-start: 8px;
+}

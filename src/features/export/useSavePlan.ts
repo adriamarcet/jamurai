@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { canSaveToFolder, pickDestination, type SaveTarget } from '../../export/exportClient';
 import { buildPlan, isoDate, itemSeconds, zipName, type NamingOptions } from '../../export/naming';
@@ -9,16 +10,18 @@ import { currentDoc } from '../../state/persistence';
 import { useSession } from '../../state/session';
 import { heads } from '../../state/tracks';
 
-type T = (key: string) => string;
+type T = TFunction;
 
 /** Rehearsal date and name options as the bar has them now. */
-function namingNow(t: T): { date: string; naming: NamingOptions } {
+function namingNow(t: T): { date: string; album: string; naming: NamingOptions } {
   const { file, analysis } = useSession.getState();
   const ex = useExport.getState();
   const info = analysis.status === 'done' ? analysis.result.info : null;
   const date = ex.date ?? info?.recordedOn ?? isoDate(file?.lastModified ?? 0);
+  const album = ex.album ?? t('album.default', { date });
   return {
     date,
+    album,
     naming: {
       numbering: ex.numbering,
       prefix: ex.prefix ?? date,
@@ -29,6 +32,7 @@ function namingNow(t: T): { date: string; naming: NamingOptions } {
       favoritesOnly: ex.favoritesOnly,
       folderPerTag: ex.folderPerTag,
       words: { track: t('export.trackWord') },
+      album: ex.writeTags ? { artist: ex.artist, album, genre: ex.genre, date } : null,
     },
   };
 }
@@ -58,7 +62,7 @@ export function useSavePlan() {
   const tracks = useEditor((s) => s.tracks);
   const ex = useExport();
   const info = analysis.status === 'done' ? analysis.result.info : null;
-  const { date, naming } = namingNow(t);
+  const { date, album, naming } = namingNow(t);
   const plan = buildPlan(tracks, naming);
   const name = zipName(date);
   const seconds = plan.reduce((s, p) => s + itemSeconds(p), 0);
@@ -87,6 +91,7 @@ export function useSavePlan() {
     info,
     ex,
     date,
+    album,
     plan,
     name,
     seconds,

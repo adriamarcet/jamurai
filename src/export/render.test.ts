@@ -1,3 +1,4 @@
+import { ALL_FORMATS, BufferSource, Input } from 'mediabunny';
 import { openRangeReader } from '../audio/rangeReader';
 import { decodeFrames, parseWavHeader } from '../audio/wav';
 import { encodeWav } from '../audio/wavWriter';
@@ -37,6 +38,30 @@ describe('WAV export', () => {
     const original = await reader.read(0.5, 2.5);
     expect(decoded[0]).toEqual(original.planar[0]);
     expect(decoded[1]![100]).toBeCloseTo(audio[1]![4100]!, 3);
+  });
+
+  it('writes the tags after the audio, inside the RIFF size', async () => {
+    const { reader } = await source(16);
+    const tagged = item({
+      tags: {
+        title: 'Ruta 66',
+        artist: 'Los Jamurai',
+        album: 'Ensayo',
+        genre: 'Rock',
+        date: '2026-12-18',
+        track: 2,
+        total: 5,
+        grouping: '',
+      },
+    });
+    const { size, stream } = wavFile(reader, tagged, 1, ctl());
+    const out = await bytesOf(stream);
+    expect(out.length).toBe(size);
+    expect(new DataView(out.buffer).getUint32(4, true)).toBe(out.length - 8);
+    const fmt = await parseWavHeader(async (o, l) => out.slice(o, o + l), out.length);
+    expect(fmt.frames).toBe(16000);
+    const read = await new Input({ source: new BufferSource(out), formats: ALL_FORMATS }).getMetadataTags();
+    expect(read).toMatchObject({ title: 'Ruta 66', artist: 'Los Jamurai', album: 'Ensayo', trackNumber: 2 });
   });
 
   it('applies gain and fades', async () => {
