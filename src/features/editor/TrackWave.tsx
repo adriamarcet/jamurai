@@ -5,7 +5,15 @@ import { useJamuraiColors } from '../../app/useJamuraiColors';
 import { formatClock, formatPrecise } from '../../lib/time';
 import { useEditor } from '../../state/editor';
 import { auditionEdge, cue, usePlayback } from '../../state/playback';
-import { FADE_SEC, MIN_TRACK_SEC, toAbsolute, toLocal, type Track } from '../../state/tracks';
+import {
+  chainLength,
+  fadeCurve,
+  fadeLengths,
+  MIN_TRACK_SEC,
+  toAbsolute,
+  toLocal,
+  type Track,
+} from '../../state/tracks';
 import { useCanvas } from './useCanvas';
 import { useEnvelope } from './useEnvelope';
 import { drawWave, timeToX } from './wave';
@@ -58,12 +66,15 @@ function Loupe({ at, track, left }: { at: number; track: Track; left: string }) 
 const FADE_MIN_PX = 28;
 
 /**
- * Fades as in a DAW: the area above the gain ramp is veiled and the ramp is
- * drawn as a line, from the handle inwards. Never narrower than FADE_MIN_PX.
+ * Fades as in a DAW: the area above the gain curve is veiled and the curve is
+ * drawn as a line, from the handle inwards, as long as the fade that is heard.
+ * Never narrower than FADE_MIN_PX. `rowLength` is the whole track or join,
+ * which decides how long its fades are.
  */
 function drawFades(
   ctx: CanvasRenderingContext2D,
   view: Track,
+  rowLength: number,
   t0: number,
   t1: number,
   width: number,
@@ -71,22 +82,25 @@ function drawFades(
   dpr: number,
   c: { surface: string; text: string },
 ) {
-  const fadePx = (FADE_SEC / (t1 - t0)) * width;
-  const w = Math.max(fadePx, FADE_MIN_PX * dpr);
+  const len = fadeLengths(rowLength);
+  const px = (sec: number) => Math.max((sec / (t1 - t0)) * width, FADE_MIN_PX * dpr);
   const ramps: [number, number][] = [];
-  if (view.fadeIn) ramps.push([timeToX(view.start, t0, t1, width), w]);
-  if (view.fadeOut) ramps.push([timeToX(view.end, t0, t1, width), -w]);
+  if (view.fadeIn) ramps.push([timeToX(view.start, t0, t1, width), px(len.fadeIn)]);
+  if (view.fadeOut) ramps.push([timeToX(view.end, t0, t1, width), -px(len.fadeOut)]);
+  const STEPS = 24;
   for (const [x, dx] of ramps) {
+    // From the handle (silent) to x + dx (full gain).
+    const curve: [number, number][] = [];
+    for (let i = 0; i <= STEPS; i++) curve.push([x + (dx * i) / STEPS, height * (1 - fadeCurve(i / STEPS))]);
     ctx.beginPath();
     ctx.moveTo(x, 0);
     ctx.lineTo(x + dx, 0);
-    ctx.lineTo(x, height);
+    for (let i = STEPS; i >= 0; i--) ctx.lineTo(curve[i]![0], curve[i]![1]);
     ctx.closePath();
     ctx.fillStyle = c.surface + 'd9';
     ctx.fill();
     ctx.beginPath();
-    ctx.moveTo(x, height);
-    ctx.lineTo(x + dx, 0);
+    curve.forEach(([cx, cy], i) => (i ? ctx.lineTo(cx, cy) : ctx.moveTo(cx, cy)));
     ctx.strokeStyle = c.text;
     ctx.lineWidth = 1.5 * dpr;
     ctx.stroke();
@@ -137,6 +151,8 @@ export function TrackWave({
     [drag, track, first, last, head.fadeIn, head.fadeOut],
   );
   const colors = useMemo(() => (color ? { ...c, wave: color } : c), [c, color]);
+  // The fades follow the row as it would sound, including a handle being dragged.
+  const rowLength = chainLength(segments.map((s) => (s.id === view.id ? view : s)));
 
   useEffect(() => {
     const canvas = ref.current;
@@ -146,7 +162,7 @@ export function TrackWave({
     const ctx = canvas.getContext('2d')!;
     ctx.clearRect(0, 0, width, height);
     drawWave(ctx, data.env, data.scale, t0, t1, width, height, colors, view);
-    drawFades(ctx, view, t0, t1, width, height, dpr, c);
+    drawFades(ctx, view, rowLength, t0, t1, width, height, dpr, c);
     // Original cut, when the handles have moved away from it.
     ctx.fillStyle = c.cut + '80';
     for (const o of [track.origStart, track.origEnd]) {
@@ -158,7 +174,7 @@ export function TrackWave({
       ctx.fillStyle = c.cue;
       ctx.fillRect(Math.round(timeToX(playhead, t0, t1, width)), 0, 2 * dpr, height);
     }
-  }, [ref, data, width, height, dpr, t0, t1, c, colors, view, track.origStart, track.origEnd, playhead]);
+  }, [ref, data, width, height, dpr, t0, t1, c, colors, view, track.origStart, track.origEnd, playhead, rowLength]);
 
   const timeAt = (clientX: number) => {
     const rect = boxRef.current!.getBoundingClientRect();
@@ -285,7 +301,7 @@ export function JoinWave({ head, segments, label }: { head: Track; segments: Tra
       });
       ctx.restore();
     });
-    drawFades(ctx, { ...head, start: 0, end: total }, 0, total, width, height, dpr, c);
+    drawFades(ctx, { ...head, start: 0, end: total }, total, 0, total, width, height, dpr, c);
     ctx.strokeStyle = c.cut;
     ctx.lineWidth = 2.5 * dpr;
     ctx.lineCap = 'round';

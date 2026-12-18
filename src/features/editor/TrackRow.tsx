@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { useJamuraiColors } from '../../app/useJamuraiColors';
 import { formatClock } from '../../lib/time';
 import { useEditor } from '../../state/editor';
-import { usePlayback } from '../../state/playback';
+import { auditionFade, usePlayback } from '../../state/playback';
 import { brokenLink, chainLength, MIN_TRACK_SEC, segmentsOf, toAbsolute, type Track } from '../../state/tracks';
 import { saveTrack } from '../export/useSavePlan';
 import { useExport } from '../../state/exporter';
@@ -320,10 +320,22 @@ export function TrackRow({ track, n }: { track: Track; n: number }) {
         <Button size="small" disabled={!trimmed} onClick={() => resetTrim(track.id)}>
           {t('editor.resetTrim')}
         </Button>
-        <Checkbox checked={track.fadeIn} onChange={(e) => setFade(track.id, 'fadeIn', e.target.checked)}>
+        <Checkbox
+          checked={track.fadeIn}
+          onChange={(e) => {
+            setFade(track.id, 'fadeIn', e.target.checked);
+            auditionFade(track.id, 'fadeIn', e.target.checked);
+          }}
+        >
           {t('editor.fadeIn')}
         </Checkbox>
-        <Checkbox checked={track.fadeOut} onChange={(e) => setFade(track.id, 'fadeOut', e.target.checked)}>
+        <Checkbox
+          checked={track.fadeOut}
+          onChange={(e) => {
+            setFade(track.id, 'fadeOut', e.target.checked);
+            auditionFade(track.id, 'fadeOut', e.target.checked);
+          }}
+        >
           {t('editor.fadeOut')}
         </Checkbox>
         <Tooltip title={t('editor.saveOneHelp')}>

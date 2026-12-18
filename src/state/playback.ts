@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { DecodeClient } from '../audio/decodeClient';
 import { Player } from '../audio/player';
 import { useEditor } from './editor';
-import { chainLength, headOf, heads, segmentsOf, toLocal, type Track } from './tracks';
+import { chainLength, fadeLengths, headOf, heads, segmentsOf, toLocal, type Track } from './tracks';
 
 interface PlaybackState {
   trackId: string | null;
@@ -127,6 +127,22 @@ export function auditionEdge(segId: string, edge: 'start' | 'end', delayMs = 0) 
   };
   if (delayMs > 0) auditionTimer = setTimeout(go, delayMs);
   else go();
+}
+
+/**
+ * After a fade is switched while its row is playing, play again so the change
+ * is heard right away (what is already scheduled was rendered with the old
+ * fades): a new fade in from the start, a new fade out from a little before
+ * it begins, and a fade switched off from where the playhead is.
+ */
+export function auditionFade(headId: string, which: 'fadeIn' | 'fadeOut', on: boolean) {
+  const s = usePlayback.getState();
+  if (!s.playing || s.trackId !== headId) return;
+  const r = regionOf(headId);
+  if (!r) return;
+  if (!on) return s.play(headId, s.position);
+  if (which === 'fadeIn') return s.play(headId, 0);
+  s.play(headId, Math.max(0, r.length - fadeLengths(r.length).fadeOut - END_PREROLL_SEC));
 }
 
 // Stop when the row that is sounding goes away (Quitar, undo of a split,

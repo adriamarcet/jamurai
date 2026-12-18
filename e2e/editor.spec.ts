@@ -281,6 +281,30 @@ test('moving a handle while playing plays again from the new cut', async ({ page
   await expect(row.getByText('sonando')).toBeVisible();
 });
 
+test('switching a fade on while playing plays the part where it is heard', async ({ page }) => {
+  await openRehearsal(page);
+  const row = rows(page).nth(0);
+  await row.getByRole('button', { name: /^Escuchar/ }).click();
+  const clock = row.locator('.track-clock');
+  await expect(clock).toHaveText(/^0:0[3-9] \//, { timeout: 20_000 });
+  const secs = (s: string) => Number(s.split(':')[0]) * 60 + Number(s.split(':')[1]);
+
+  // Fade in: back to the start of the track.
+  await row.getByRole('checkbox', { name: 'Fundido de entrada' }).check();
+  await expect(clock).toHaveText(/^0:0[0-1] \//);
+  await expect(row.getByText('sonando')).toBeVisible();
+
+  // Fade out (3 s): from 2 s before it begins, so about 5 s before the end.
+  await row.getByRole('checkbox', { name: 'Fundido de salida' }).check();
+  await expect(async () => {
+    const [p, d] = (await clock.innerText()).split(/\s*\/\s*/);
+    const left = secs(d!) - secs(p!.trim());
+    expect(left).toBeLessThanOrEqual(5);
+    expect(left).toBeGreaterThanOrEqual(3);
+  }).toPass();
+  await expect(row.getByText('sonando')).toBeVisible();
+});
+
 test('removing the track that is playing stops playback', async ({ page }) => {
   await openRehearsal(page);
   const row = rows(page).nth(1);

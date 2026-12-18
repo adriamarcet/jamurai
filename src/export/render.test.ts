@@ -40,13 +40,17 @@ describe('WAV export', () => {
   });
 
   it('applies gain and fades', async () => {
-    const { reader } = await source(16);
-    const out = await bytesOf(wavFile(reader, item({ fadeIn: true, fadeOut: true }), 0.5, ctl()).stream);
+    const reader = await openRangeReader(
+      new Blob([encodeWav(synth([[10, 0.5]], 8000), { sampleRate: 8000, bitDepth: 16 })]),
+    );
+    const long = item({ segments: [{ start: 0.5, end: 9.5 }], fadeIn: true, fadeOut: true });
+    const out = await bytesOf(wavFile(reader, long, 0.5, ctl()).stream);
     const fmt = await parseWavHeader(async (o, l) => out.slice(o, o + l), out.length);
     const [l] = decodeFrames(out.subarray(fmt.dataOffset), fmt);
     const peak = (a: Float32Array) => Math.max(...a.map(Math.abs));
     expect(peak(l!.subarray(0, 40))).toBeLessThan(0.01); // fade in starts at silence
-    expect(peak(l!.subarray(8000, 9000))).toBeCloseTo(0.25, 1); // 0.5 × gain 0.5
+    expect(peak(l!.subarray(7900, 8100))).toBeCloseTo(0.0625, 1); // 1 s into the 2 s fade: 0.5 × 0.5 × 0.25
+    expect(peak(l!.subarray(32000, 33000))).toBeCloseTo(0.25, 1); // 0.5 × gain 0.5
     expect(Math.abs(l![l!.length - 1]!)).toBeLessThan(0.01);
   });
 

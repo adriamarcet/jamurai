@@ -25,7 +25,13 @@ export interface Track {
   next: string | null;
 }
 
-export const FADE_SEC = 0.5;
+/**
+ * Fade lengths. The detector already leaves 0.5 s of silence on each side of
+ * a track (TRACK_MARGIN_SEC), so a fade must be longer than that to reach the
+ * music at all: a 0.5 s fade only faded the silence and was never heard.
+ */
+export const FADE_IN_SEC = 2;
+export const FADE_OUT_SEC = 3;
 export const MIN_TRACK_SEC = 0.5;
 
 let seq = 0;
@@ -304,12 +310,29 @@ export function sanitizeLinks(tracks: Track[]): Track[] {
   return out;
 }
 
-/** Gain at time `x` (seconds, absolute) for a track with fades. */
+/** Fade lengths for a row of `length` seconds: each fits in half of it, so they never overlap. */
+export function fadeLengths(length: number): { fadeIn: number; fadeOut: number } {
+  const half = Math.max(0, length) / 2;
+  return { fadeIn: Math.min(FADE_IN_SEC, half), fadeOut: Math.min(FADE_OUT_SEC, half) };
+}
+
+/**
+ * Gain of a fade at `r` (0 → silent, 1 → full), on a quadratic curve: a
+ * linear gain ramp sounds as if nothing happens until the very end.
+ */
+export const fadeCurve = (r: number) => {
+  const c = Math.min(1, Math.max(0, r));
+  return c * c;
+};
+
+/** Gain at time `x` (seconds, on the same timeline as `start`/`end`) for a track or join with fades. */
 export function fadeGain(t: Pick<Track, 'start' | 'end' | 'fadeIn' | 'fadeOut'>, x: number): number {
-  let g = 1;
-  if (t.fadeIn) g = Math.min(g, Math.max(0, (x - t.start) / FADE_SEC));
-  if (t.fadeOut) g = Math.min(g, Math.max(0, (t.end - x) / FADE_SEC));
-  return g;
+  if (!t.fadeIn && !t.fadeOut) return 1;
+  const len = fadeLengths(t.end - t.start);
+  let r = 1;
+  if (t.fadeIn && len.fadeIn > 0) r = Math.min(r, (x - t.start) / len.fadeIn);
+  if (t.fadeOut && len.fadeOut > 0) r = Math.min(r, (t.end - x) / len.fadeOut);
+  return fadeCurve(r);
 }
 
 /** Undo history of any snapshot (the editor keeps tracks and tags together). */
