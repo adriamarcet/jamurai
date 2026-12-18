@@ -81,7 +81,7 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 1. Logo de texto **"Jamurai"** (Archivo, anchura 125 %) con el eslogan **"Cut long audio files into tracks"**, que no se traduce.
 2. Selector de idioma (Español / English).
    - **Instalar app** (botón de texto con icono) solo cuando el navegador ofrece instalar (`beforeinstallprompt`: Chrome, Edge, Android). En Firefox de escritorio y Safari no aparece.
-3. Selector de tema: Sistema (por defecto, sigue `prefers-color-scheme`), Claro u Oscuro. Se recuerda entre visitas.
+3. Selector de tema compacto con tres iconos de `@ant-design/icons`: pantalla (Sistema, por defecto, sigue `prefers-color-scheme`), sol (Claro) y luna (Oscuro). Cada icono tiene tooltip y nombre accesible. Se recuerda entre visitas.
 4. Enlace **"Apoya en Ko-fi"** (https://ko-fi.com/jamurai, pestaña nueva) siempre visible en cabecera y pie. No hay otros medios de donación.
 5. Pie: "Tu audio no sale de este dispositivo.", Ko-fi y "Informa de un problema" (GitHub Issues del repo).
 

@@ -1,10 +1,17 @@
-import { DownloadOutlined } from '@ant-design/icons';
-import { Button, Segmented, Select, Typography } from 'antd';
+import { DesktopOutlined, DownloadOutlined, MoonOutlined, SunOutlined } from '@ant-design/icons';
+import { Button, Segmented, Select, Tooltip, Typography } from 'antd';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SUPPORTED_LANGUAGES, toLanguage, type Language } from '../i18n';
 import { usePreferences, type ThemePreference } from '../state/preferences';
 import { KOFI_URL } from './links';
 import { useInstall } from './useInstall';
+
+const THEME_ICONS: Record<ThemePreference, ReactNode> = {
+  system: <DesktopOutlined />,
+  light: <SunOutlined />,
+  dark: <MoonOutlined />,
+};
 
 const LANGUAGE_NAMES: Record<Language, string> = { es: 'Español', en: 'English' };
 
@@ -31,12 +38,21 @@ export function AppHeader() {
           popupMatchSelectWidth={false}
         />
         <Segmented<ThemePreference>
+          className="theme-switch"
+          size="small"
           aria-label={t('app.theme.label')}
           value={theme}
           onChange={setTheme}
           options={(['system', 'light', 'dark'] as const).map((v) => ({
             value: v,
-            label: t(`app.theme.${v}`),
+            label: (
+              <Tooltip title={t(`app.theme.${v}`)}>
+                <span className="theme-option">
+                  {THEME_ICONS[v]}
+                  <span className="visually-hidden">{t(`app.theme.${v}`)}</span>
+                </span>
+              </Tooltip>
+            ),
           }))}
         />
         {install && (
