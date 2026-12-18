@@ -5,14 +5,20 @@ export interface WavWriteFormat {
 }
 
 /** Build a canonical RIFF/WAVE header for `frames` frames. */
-export function wavHeader(channels: number, frames: number, f: WavWriteFormat): Uint8Array<ArrayBuffer> {
+/** `trailerBytes`: chunks written after `data` (its pad byte, tags), counted in the RIFF size. */
+export function wavHeader(
+  channels: number,
+  frames: number,
+  f: WavWriteFormat,
+  trailerBytes = 0,
+): Uint8Array<ArrayBuffer> {
   const bytesPerSample = f.bitDepth / 8;
   const blockAlign = channels * bytesPerSample;
   const dataBytes = frames * blockAlign;
   const h = new DataView(new ArrayBuffer(44));
   const tag = (at: number, s: string) => [...s].forEach((ch, i) => h.setUint8(at + i, ch.charCodeAt(0)));
   tag(0, 'RIFF');
-  h.setUint32(4, 36 + dataBytes, true);
+  h.setUint32(4, 36 + dataBytes + trailerBytes, true);
   tag(8, 'WAVE');
   tag(12, 'fmt ');
   h.setUint32(16, 16, true);

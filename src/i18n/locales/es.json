@@ -271,5 +271,17 @@
       "invalid": "El proyecto .jamurai está dañado y no se puede abrir.",
       "storage": "No se ha podido guardar el trabajo en este navegador."
     }
+  },
+  "album": {
+    "button": "Datos del álbum",
+    "write": "Escribir datos en los archivos",
+    "help": "Título, artista, álbum, año, género y número de pista, para que se vean en reproductores, móviles, coches y al grabar un CD.",
+    "artist": "Artista o grupo",
+    "artistPlaceholder": "Tu grupo",
+    "genre": "Género",
+    "album": "Álbum",
+    "default": "Ensayo {{date}}",
+    "year": "Año: {{year}} (la fecha del ensayo)",
+    "offExample": "Los archivos se guardarán sin datos."
   }
 }

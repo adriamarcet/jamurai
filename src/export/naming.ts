@@ -1,5 +1,6 @@
 import type { Track } from '../state/tracks';
 import { heads, segmentsOf } from '../state/tracks';
+import type { AlbumInfo, TrackTags } from './tags';
 
 export type Numbering = 'none' | 'rehearsal' | 'tag';
 
@@ -19,6 +20,8 @@ export interface NamingOptions {
   folderPerTag: boolean;
   /** Localised word for unnamed tracks: "Pista". */
   words: { track: string };
+  /** Album data for the files' tags; null writes none. */
+  album?: AlbumInfo | null;
 }
 
 export interface PlanItem {
@@ -29,6 +32,8 @@ export interface PlanItem {
   segments: { start: number; end: number }[];
   fadeIn: boolean;
   fadeOut: boolean;
+  /** Title, artist, album… written into the file (ID3 / RIFF INFO). */
+  tags?: TrackTags;
 }
 
 /** Length of a file to write, in seconds. */
@@ -82,7 +87,10 @@ export function buildPlan(tracks: Track[], o: NamingOptions): PlanItem[] {
   const items: PlanItem[] = [];
   const perTag = new Map<string, number>();
   const root = o.rootFolder.trim() ? `${sanitize(o.rootFolder, 'Jamurai')}/` : '';
-  heads(tracks).forEach((track, i) => {
+  const rows = heads(tracks);
+  const tagTotals = new Map<string, number>();
+  for (const r of rows) tagTotals.set(r.tag ?? '', (tagTotals.get(r.tag ?? '') ?? 0) + 1);
+  rows.forEach((track, i) => {
     const tagKey = track.tag ?? '';
     const inTag = (perTag.get(tagKey) ?? 0) + 1;
     perTag.set(tagKey, inTag);
@@ -99,6 +107,16 @@ export function buildPlan(tracks: Track[], o: NamingOptions): PlanItem[] {
       segments: segmentsOf(tracks, track.id).map((x) => ({ start: x.start, end: x.end })),
       fadeIn: track.fadeIn,
       fadeOut: track.fadeOut,
+      ...(o.album && {
+        tags: {
+          ...o.album,
+          title: titleOf(track, i + 1, o),
+          // The number of the file name; the rehearsal order when not numbering.
+          track: nn ?? i + 1,
+          total: o.numbering === 'tag' ? (tagTotals.get(tagKey) ?? 0) : rows.length,
+          grouping: track.tag ?? '',
+        },
+      }),
     });
   });
   return items;

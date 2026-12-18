@@ -21,6 +21,7 @@ function doc(id = 'abc', savedAt = 1): SessionDoc {
     tracks,
     songs: [],
     exportDate: '2026-12-09',
+    exportAlbum: 'Ensayo con Ana',
     savedAt,
   };
 }
@@ -38,6 +39,12 @@ describe('.jamurai', () => {
   it('round-trips names, favorites, cuts, removed tracks and settings', () => {
     const d = doc();
     expect(parseJamurai(toJamurai(d))).toEqual(d);
+  });
+
+  it('reads files without an album as the default album', () => {
+    const old: Partial<ReturnType<typeof doc>> = doc();
+    delete old.exportAlbum;
+    expect(parseJamurai(JSON.stringify(old)).exportAlbum).toBeNull();
   });
 
   it('keeps joins (links between tracks)', () => {

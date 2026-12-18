@@ -116,11 +116,40 @@ test('saves only favorites as MP3 inside a folder per tag', async ({ page }) => 
     expect.stringMatching(/^Ruta 66\/\d{4}-\d{2}-\d{2} - 02 - Ruta 66 FAVORITA\.mp3$/),
   ]);
   const mp3 = files[0]![1];
-  // About 31 s at 192 kbps, starting with an MPEG audio frame.
+  // About 31 s at 192 kbps: an ID3v2.3 tag, then MPEG audio frames.
   expect(mp3.length).toBeGreaterThan(600_000);
   expect(mp3.length).toBeLessThan(900_000);
-  const sync = mp3.indexOf(Buffer.from([0xff]));
-  expect(mp3[sync + 1]! & 0xe0).toBe(0xe0);
+  expect(mp3.toString('latin1', 0, 4)).toBe('ID3\x03');
+  const audioStart = 10 + ((mp3[6]! << 21) | (mp3[7]! << 14) | (mp3[8]! << 7) | mp3[9]!);
+  expect(mp3[audioStart]).toBe(0xff);
+  expect(mp3[audioStart + 1]! & 0xe0).toBe(0xe0);
+  // The real track number among all rows, even when saving only favorites.
+  const tag = mp3.toString('latin1', 0, audioStart);
+  expect(tag).toContain('Ruta 66');
+  expect(tag).toContain('2/3');
+});
+
+test('writes the album info into the files', async ({ page }) => {
+  await prepare(page);
+  await pick(page, 'WAV');
+  await page.getByRole('button', { name: 'Datos del álbum' }).click();
+  await page.getByLabel('Artista o grupo').fill('Los Jamurai');
+  await page.getByLabel('Álbum').fill('Ensayo con Ana');
+  await expect(page.getByText('Ejemplo: Pista 01 · Los Jamurai · Ensayo con Ana')).toBeVisible();
+
+  const { zip } = await saveZip(page);
+  const wav = [...zip.entries()].find(([n]) => n.includes('Ruta 66 FAVORITA'))![1];
+  const trailer = wav.toString('latin1', 44 + wav.readUInt32LE(40));
+  expect(trailer).toContain('LIST');
+  expect(trailer).toContain('INAM');
+  expect(trailer).toContain('Los Jamurai');
+  expect(trailer).toContain('Ensayo con Ana');
+  expect(trailer).toContain('id3 ');
+  expect(wav.readUInt32LE(4)).toBe(wav.length - 8);
+
+  // Off: plain files again (the panel stays open after saving).
+  await page.getByLabel('Escribir datos en los archivos').click();
+  await expect(page.getByText('Los archivos se guardarán sin datos.')).toBeVisible();
 });
 
 test('cancels a save half way', async ({ page }) => {
