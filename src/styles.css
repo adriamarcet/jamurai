@@ -900,10 +900,12 @@ html:has(.save-bar) {
   border: 0;
 }
 
+/* 32px plus the 2px padding of the track on each side: 36px in total. */
 .theme-option {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
   min-width: 20px;
+  height: 32px;
   font-size: 14px;
 }
