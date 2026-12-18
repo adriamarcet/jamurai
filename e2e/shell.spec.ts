@@ -18,12 +18,26 @@ test.describe('app shell', () => {
     await context.close();
   });
 
+  test('follows the system theme on the first visit', async ({ browser }) => {
+    for (const [colorScheme, expected] of [
+      ['dark', 'dark'],
+      ['light', 'light'],
+    ] as const) {
+      const context = await browser.newContext({ locale: 'en-US', colorScheme });
+      const page = await context.newPage();
+      await page.goto('/');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', expected);
+      await context.close();
+    }
+  });
+
   test('follows the system theme and can be overridden', async ({ browser }) => {
     const context = await browser.newContext({ locale: 'en-US', colorScheme: 'dark' });
     const page = await context.newPage();
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await page.getByText('Light', { exact: true }).click();
+    await expect(page.getByText('System', { exact: true })).toHaveCount(0);
+    await page.getByRole('radio', { name: 'Light' }).locator('xpath=..').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');

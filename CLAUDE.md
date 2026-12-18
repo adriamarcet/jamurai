@@ -74,14 +74,15 @@ Este documento describe **lo que hace la app en esta rama**. Lo que falta por co
 | `src/features/export/SaveBar.tsx` | Barra de guardado fija: opciones, Nombres, Guardar ZIP ▴ con vista previa, progreso, panel en móvil |
 | `src/features/export/useSavePlan.ts` | Plan de archivos con las opciones de la barra; guardar una sola pista; descargar `.jamurai` |
 | `src/i18n/` | Configuración de idiomas y traducciones |
-| `src/state/preferences.ts` | Preferencia de tema |
+| `src/state/preferences.ts` | Preferencia de tema (`system` = sin elegir aún) |
+| `src/app/useSystemScheme.ts` | Tema del sistema; oscuro si no pide claro |
 
 ## 1. Cabecera y pie
 
 1. Logo de texto **"Jamurai"** (Archivo, anchura 125 %) con el eslogan **"Cut long audio files into tracks"**, que no se traduce.
 2. Selector de idioma (Español / English).
    - **Instalar app** (botón de texto con icono) solo cuando el navegador ofrece instalar (`beforeinstallprompt`: Chrome, Edge, Android). En Firefox de escritorio y Safari no aparece.
-3. Selector de tema: Sistema (por defecto, sigue `prefers-color-scheme`), Claro u Oscuro. Se recuerda entre visitas.
+3. Selector de tema con dos iconos de `@ant-design/icons`: sol (Claro) y luna (Oscuro), con tooltip y nombre accesible. Sin opción "Sistema": hasta que eliges uno, el tema sigue al del sistema (`prefers-color-scheme`, también si cambia con la app abierta) y es oscuro salvo que el sistema pida claro. Lo que eliges se recuerda entre visitas y gana al sistema.
 4. Enlace **"Apoya en Ko-fi"** (https://ko-fi.com/jamurai, pestaña nueva) siempre visible en cabecera y pie. No hay otros medios de donación.
 5. Pie: "Tu audio no sale de este dispositivo.", Ko-fi y "Informa de un problema" (GitHub Issues del repo).
 
