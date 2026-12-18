@@ -1,8 +1,12 @@
+import { TRACK_MARGIN_SEC } from '../audio/silence';
 import {
   brokenLink,
   chainLength,
   commit,
+  FADE_IN_SEC,
+  FADE_OUT_SEC,
   fadeGain,
+  fadeLengths,
   fromDetected,
   heads,
   link,
@@ -93,12 +97,28 @@ describe('track editing', () => {
   });
 
   it('computes fade gains', () => {
+    // 2 s in, 3 s out, on a quadratic curve.
     const tr = { start: 10, end: 20, fadeIn: true, fadeOut: true };
     expect(fadeGain(tr, 10)).toBe(0);
-    expect(fadeGain(tr, 10.25)).toBeCloseTo(0.5);
+    expect(fadeGain(tr, 11)).toBeCloseTo(0.25);
+    expect(fadeGain(tr, 12)).toBe(1);
     expect(fadeGain(tr, 15)).toBe(1);
-    expect(fadeGain(tr, 19.75)).toBeCloseTo(0.5);
+    expect(fadeGain(tr, 18.5)).toBeCloseTo(0.25);
+    expect(fadeGain(tr, 20)).toBe(0);
     expect(fadeGain({ ...tr, fadeIn: false }, 10)).toBe(1);
+  });
+
+  it('fades past the silence the detector leaves around a track', () => {
+    // The old 0.5 s fade ended exactly where the music began, so nothing was heard.
+    const tr = { start: 0, end: 60, fadeIn: true, fadeOut: true };
+    expect(fadeGain(tr, TRACK_MARGIN_SEC + 0.5)).toBeLessThan(0.3);
+    expect(fadeGain(tr, 60 - TRACK_MARGIN_SEC - 1)).toBeLessThan(0.3);
+  });
+
+  it('keeps both fades inside short tracks', () => {
+    expect(fadeLengths(3)).toEqual({ fadeIn: 1.5, fadeOut: 1.5 });
+    expect(fadeLengths(60)).toEqual({ fadeIn: FADE_IN_SEC, fadeOut: FADE_OUT_SEC });
+    expect(fadeGain({ start: 0, end: 3, fadeIn: true, fadeOut: true }, 1.5)).toBe(1);
   });
 });
 
