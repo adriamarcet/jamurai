@@ -8,13 +8,12 @@ import { useTranslation } from 'react-i18next';
 import { toLanguage } from '../i18n';
 import { usePreferences } from '../state/preferences';
 import { buildTheme, type ColorScheme } from './theme';
-import { useSystemDark } from './useSystemDark';
+import { useSystemScheme } from './useSystemScheme';
 
 export function useColorScheme(): ColorScheme {
   const pref = usePreferences((s) => s.theme);
-  const systemDark = useSystemDark();
-  if (pref === 'system') return systemDark ? 'dark' : 'light';
-  return pref;
+  const system = useSystemScheme();
+  return pref === 'system' ? system : pref;
 }
 
 export function AppProviders({ children }: { children: ReactNode }) {

@@ -1,14 +1,15 @@
-import { DesktopOutlined, DownloadOutlined, MoonOutlined, SunOutlined } from '@ant-design/icons';
+import { DownloadOutlined, MoonOutlined, SunOutlined } from '@ant-design/icons';
 import { Button, Segmented, Select, Tooltip, Typography } from 'antd';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SUPPORTED_LANGUAGES, toLanguage, type Language } from '../i18n';
-import { usePreferences, type ThemePreference } from '../state/preferences';
+import { usePreferences } from '../state/preferences';
+import { useColorScheme } from './AppProviders';
+import type { ColorScheme } from './theme';
 import { KOFI_URL } from './links';
 import { useInstall } from './useInstall';
 
-const THEME_ICONS: Record<ThemePreference, ReactNode> = {
-  system: <DesktopOutlined />,
+const THEME_ICONS: Record<ColorScheme, ReactNode> = {
   light: <SunOutlined />,
   dark: <MoonOutlined />,
 };
@@ -17,7 +18,7 @@ const LANGUAGE_NAMES: Record<Language, string> = { es: 'Español', en: 'English'
 
 export function AppHeader() {
   const { t, i18n } = useTranslation();
-  const theme = usePreferences((s) => s.theme);
+  const scheme = useColorScheme();
   const setTheme = usePreferences((s) => s.setTheme);
   const install = useInstall();
 
@@ -37,13 +38,13 @@ export function AppHeader() {
           variant="borderless"
           popupMatchSelectWidth={false}
         />
-        <Segmented<ThemePreference>
+        <Segmented<ColorScheme>
           className="theme-switch"
           size="small"
           aria-label={t('app.theme.label')}
-          value={theme}
+          value={scheme}
           onChange={setTheme}
-          options={(['system', 'light', 'dark'] as const).map((v) => ({
+          options={(['light', 'dark'] as const).map((v) => ({
             value: v,
             label: (
               <Tooltip title={t(`app.theme.${v}`)}>

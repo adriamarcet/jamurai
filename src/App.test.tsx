@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import i18n from './i18n';
 import { App } from './App';
 import { AppProviders } from './app/AppProviders';
+import { usePreferences } from './state/preferences';
 
 function renderApp() {
   return render(
@@ -29,6 +30,17 @@ describe('App shell', () => {
     expect(links.length).toBeGreaterThan(0);
     links.forEach((l) => expect(l).toHaveAttribute('href', 'https://ko-fi.com/jamurai'));
     expect(screen.queryByText(/bizum|paypal/i)).toBeNull();
+  });
+
+  it('starts dark when the system says nothing and offers only light and dark', async () => {
+    localStorage.clear();
+    usePreferences.setState({ theme: 'system' });
+    renderApp();
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(screen.queryByText('Sistema')).toBeNull();
+    await userEvent.setup().click(screen.getByText('Claro'));
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(usePreferences.getState().theme).toBe('light');
   });
 
   it('switches every text to English, slogan stays the same', async () => {
